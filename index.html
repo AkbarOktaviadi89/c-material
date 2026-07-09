@@ -1,0 +1,2335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bahasa C — Lembar Materi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* =====================================================
+     TOKENS
+     ===================================================== */
+  :root{
+    --bg:            #0a2540;
+    --bg-deep:       #071b30;
+    --panel:         #0d2f52;
+    --panel-line:    rgba(127,219,255,0.14);
+    --grid-line:     rgba(127,219,255,0.055);
+    --line:          #4d7aad;
+    --ink:           #eaf3fb;
+    --ink-dim:       #93aecf;
+    --ink-faint:     #5d7ea8;
+    --accent:        #ffb703;   /* pencil amber — key annotations */
+    --accent-2:      #6de0ff;   /* cyan — interactive / active */
+    --correct:       #5ce89a;
+    --wrong:         #ff6b6b;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+    --sidebar-w: 272px;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font-sans);
+    line-height:1.6;
+  }
+
+  /* faint blueprint graph-paper texture behind everything */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size:32px 32px;
+    pointer-events:none;
+    z-index:0;
+  }
+
+  a{color:var(--accent-2);}
+  code, .mono{font-family:var(--font-mono);}
+
+  /* =====================================================
+     PROGRESS BAR
+     ===================================================== */
+  #progressBar{
+    position:fixed; top:0; left:0; height:3px; width:0%;
+    background:linear-gradient(90deg, var(--accent-2), var(--accent));
+    z-index:500; transition:width .1s linear;
+  }
+
+  /* =====================================================
+     SIDEBAR / TITLE BLOCK
+     ===================================================== */
+  #sidebar{
+    position:fixed; top:0; left:0; bottom:0; width:var(--sidebar-w);
+    background:var(--bg-deep);
+    border-right:1px solid var(--panel-line);
+    display:flex; flex-direction:column;
+    z-index:400;
+  }
+  .titleblock{
+    padding:22px 20px 18px;
+    border-bottom:2px solid var(--line);
+  }
+  .titleblock__eyebrow{
+    font-family:var(--font-mono); font-size:10px; letter-spacing:.18em;
+    color:var(--accent-2); text-transform:uppercase; margin:0 0 6px;
+  }
+  .titleblock__title{
+    font-family:var(--font-mono); font-weight:700; font-size:19px;
+    color:var(--ink); margin:0 0 12px; line-height:1.3;
+  }
+  .titleblock__meta{
+    display:grid; grid-template-columns:1fr 1fr; gap:6px 10px;
+    font-family:var(--font-mono); font-size:10px; color:var(--ink-faint);
+    border-top:1px dashed var(--panel-line); padding-top:10px;
+  }
+  .titleblock__meta span b{color:var(--ink-dim); display:block; font-size:9px; letter-spacing:.06em;}
+
+  #toc{
+    flex:1; overflow-y:auto; padding:10px 0 16px;
+  }
+  .toc__item{
+    display:flex; gap:10px; align-items:baseline;
+    width:100%; text-align:left; background:none; border:none; cursor:pointer;
+    padding:9px 20px; color:var(--ink-dim); font-family:var(--font-sans);
+    font-size:13.5px; border-left:3px solid transparent;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .toc__item:hover{background:rgba(109,224,255,0.06); color:var(--ink);}
+  .toc__item.is-active{
+    color:var(--ink); border-left-color:var(--accent);
+    background:rgba(255,183,3,0.06);
+  }
+  .toc__num{
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-faint);
+    min-width:26px;
+  }
+  .toc__item.is-active .toc__num{color:var(--accent);}
+
+  .toc__section{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    width:100%; text-align:left; background:none; border:none; cursor:pointer;
+    font-family:var(--font-mono); font-size:10px; letter-spacing:.12em;
+    color:var(--ink-faint); text-transform:uppercase;
+    padding:16px 20px 6px; margin-top:4px;
+    border-top:1px dashed var(--panel-line);
+    transition:color .15s;
+  }
+  .toc__section:first-child{border-top:none; margin-top:0;}
+  .toc__section:hover{color:var(--ink-dim);}
+  .toc__section-arrow{
+    font-size:9px; transition:transform .2s ease; transform:rotate(0deg);
+    flex:0 0 auto;
+  }
+  .toc__section[aria-expanded="false"] .toc__section-arrow{transform:rotate(-90deg);}
+
+  .toc__group{
+    display:grid; grid-template-rows:1fr;
+    transition:grid-template-rows .25s ease;
+  }
+  .toc__group.is-collapsed{grid-template-rows:0fr;}
+  .toc__group-inner{overflow:hidden;}
+
+  #toc-add-note{
+    margin:6px 20px 0; padding:10px 12px;
+    border:1px dashed var(--panel-line); border-radius:2px;
+    font-size:11px; color:var(--ink-faint); line-height:1.5;
+  }
+
+  #sidebarToggle{
+    display:none;
+  }
+
+  /* =====================================================
+     MAIN / SHEETS
+     ===================================================== */
+  #main{
+    margin-left:var(--sidebar-w);
+    position:relative; z-index:1;
+  }
+
+  .sheet{
+    min-height:100vh;
+    padding:64px 64px 80px;
+    border-bottom:1px solid var(--panel-line);
+    position:relative;
+  }
+  .sheet:nth-child(odd){background:rgba(255,255,255,0.012);}
+
+  .sheet__header{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    gap:20px; flex-wrap:wrap;
+    border-bottom:2px solid var(--line);
+    padding-bottom:18px; margin-bottom:36px;
+  }
+  .sheet__label{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.2em;
+    color:var(--accent-2); text-transform:uppercase; margin:0 0 8px;
+  }
+  .sheet__title{
+    font-family:var(--font-mono); font-weight:700;
+    font-size:clamp(26px, 3.4vw, 42px);
+    margin:0; color:var(--ink);
+  }
+  .sheet__stamp{
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-faint);
+    text-align:right; line-height:1.7; white-space:nowrap;
+  }
+  .sheet__stamp b{color:var(--ink-dim);}
+
+  .sheet__body{max-width:920px;}
+  .sheet__body h3{
+    font-family:var(--font-mono); font-size:15px; letter-spacing:.03em;
+    color:var(--accent-2); margin:34px 0 12px; text-transform:uppercase;
+  }
+  .sheet__body h3:first-child{margin-top:0;}
+  .sheet__body p{color:var(--ink); font-size:15.5px; max-width:75ch;}
+  .sheet__body ul, .sheet__body ol{padding-left:22px; font-size:15.5px;}
+  .sheet__body li{margin-bottom:6px;}
+  .dim{color:var(--ink-dim);}
+
+  .callout{
+    border-left:3px solid var(--accent);
+    background:rgba(255,183,3,0.06);
+    padding:12px 16px; margin:18px 0; font-size:14.5px; border-radius:2px;
+  }
+  .callout b{color:var(--accent);}
+
+  /* =====================================================
+     COVER SHEET
+     ===================================================== */
+  #sheet-cover{
+    display:flex; flex-direction:column; justify-content:center;
+    min-height:100vh;
+  }
+  .cover__eyebrow{
+    font-family:var(--font-mono); color:var(--accent-2); letter-spacing:.25em;
+    font-size:12px; text-transform:uppercase; margin-bottom:18px;
+  }
+  .cover__title{
+    font-family:var(--font-mono); font-weight:700; color:var(--ink);
+    font-size:clamp(38px, 7vw, 84px); line-height:1.02; margin:0 0 20px;
+  }
+  .cover__title span{color:var(--accent);}
+  .cover__sub{font-size:17px; color:var(--ink-dim); max-width:640px; margin-bottom:36px;}
+  .cover__meta{
+    display:flex; gap:36px; flex-wrap:wrap;
+    border-top:1px dashed var(--panel-line); padding-top:22px;
+  }
+  .cover__meta div b{
+    display:block; font-family:var(--font-mono); font-size:10px;
+    color:var(--ink-faint); letter-spacing:.1em; margin-bottom:4px;
+  }
+  .cover__meta div span{font-family:var(--font-mono); font-size:15px; color:var(--ink);}
+
+  /* =====================================================
+     AGENDA TIMELINE (ruler style)
+     ===================================================== */
+  .ruler{margin-top:8px;}
+  .ruler__row{
+    display:grid; grid-template-columns:70px 100px 1fr; gap:16px;
+    align-items:center; padding:12px 0; border-top:1px solid var(--panel-line);
+  }
+  .ruler__row:last-child{border-bottom:1px solid var(--panel-line);}
+  .ruler__time{font-family:var(--font-mono); font-size:13px; color:var(--accent-2);}
+  .ruler__dur{font-family:var(--font-mono); font-size:12px; color:var(--ink-faint);}
+  .ruler__desc{font-size:14.5px;}
+  .ruler__desc b{color:var(--ink);}
+
+  /* =====================================================
+     COMPILE PIPELINE
+     ===================================================== */
+  .pipeline{
+    display:flex; align-items:stretch; gap:0; margin:28px 0; flex-wrap:wrap;
+  }
+  .pipeline__step{
+    flex:1; min-width:150px; border:1px solid var(--panel-line);
+    background:var(--panel); padding:16px 14px; position:relative;
+  }
+  .pipeline__step + .pipeline__step{border-left:none;}
+  .pipeline__num{
+    font-family:var(--font-mono); font-size:11px; color:var(--accent);
+  }
+  .pipeline__name{font-family:var(--font-mono); font-weight:600; font-size:14px; margin:6px 0 6px;}
+  .pipeline__file{font-family:var(--font-mono); font-size:11px; color:var(--ink-faint);}
+  .pipeline__arrow{
+    display:flex; align-items:center; justify-content:center;
+    width:28px; color:var(--accent-2); font-size:16px; flex:0 0 auto;
+  }
+  @media (max-width:720px){
+    .pipeline{flex-direction:column;}
+    .pipeline__step + .pipeline__step{border-left:1px solid var(--panel-line); border-top:none;}
+    .pipeline__arrow{width:auto; padding:2px 0; transform:rotate(90deg);}
+  }
+
+  /* =====================================================
+     ANNOTATED CODE DIAGRAM (signature element)
+     ===================================================== */
+  .diagram{
+    border:1px solid var(--panel-line); background:var(--bg-deep);
+    padding:0; margin:26px 0; overflow:hidden;
+  }
+  .diagram__bar{
+    display:flex; align-items:center; gap:8px;
+    padding:9px 16px; border-bottom:1px solid var(--panel-line);
+    font-family:var(--font-mono); font-size:11px; color:var(--ink-faint);
+  }
+  .diagram__dot{width:8px; height:8px; border-radius:50%; background:var(--ink-faint); opacity:.5;}
+  .diagram__row{
+    display:grid; grid-template-columns:1fr 26px 1fr;
+    align-items:center; min-height:44px;
+    border-bottom:1px dashed var(--grid-line);
+  }
+  .diagram__row:last-child{border-bottom:none;}
+  .diagram__code{
+    font-family:var(--font-mono); font-size:14px; color:var(--ink);
+    padding:9px 16px 9px 20px; white-space:pre;
+    overflow-x:auto;
+  }
+  .diagram__code .kw{color:var(--accent-2);}
+  .diagram__code .fn{color:var(--accent);}
+  .diagram__code .str{color:var(--correct);}
+  .diagram__code .cm{color:var(--ink-faint); font-style:italic;}
+  .diagram__connector{
+    position:relative; height:1px; background:repeating-linear-gradient(90deg, var(--line) 0 4px, transparent 4px 8px);
+  }
+  .diagram__connector::after{
+    content:""; position:absolute; right:-3px; top:-3px;
+    width:7px; height:7px; border-radius:50%; background:var(--accent);
+  }
+  .diagram__note{
+    padding:9px 16px; font-size:13px; color:var(--ink-dim);
+  }
+  .diagram__note b{
+    color:var(--accent); font-family:var(--font-mono); font-size:11px;
+    display:block; letter-spacing:.05em; margin-bottom:2px;
+  }
+  @media (max-width:760px){
+    .diagram__row{grid-template-columns:1fr; }
+    .diagram__connector{display:none;}
+    .diagram__note{border-top:1px dashed var(--grid-line);}
+  }
+
+  /* =====================================================
+     PLAIN CODE BLOCK
+     ===================================================== */
+  pre.code{
+    font-family:var(--font-mono); font-size:14px; color:var(--ink);
+    background:var(--bg-deep); border:1px solid var(--panel-line);
+    padding:18px 20px; overflow-x:auto; margin:18px 0; line-height:1.65;
+  }
+  pre.code .kw{color:var(--accent-2);}
+  pre.code .fn{color:var(--accent);}
+  pre.code .str{color:var(--correct);}
+  pre.code .cm{color:var(--ink-faint); font-style:italic;}
+
+  /* =====================================================
+     TABLE
+     ===================================================== */
+  table.tech{
+    width:100%; border-collapse:collapse; margin:18px 0; font-size:14px;
+  }
+  table.tech th, table.tech td{
+    border:1px solid var(--panel-line); padding:9px 12px; text-align:left;
+  }
+  table.tech th{
+    font-family:var(--font-mono); font-size:11px; letter-spacing:.05em;
+    color:var(--accent-2); text-transform:uppercase; background:var(--panel);
+  }
+  table.tech td code{color:var(--accent);}
+
+  /* =====================================================
+     QUIZ
+     ===================================================== */
+  .quiz-item{
+    border:1px solid var(--panel-line); background:var(--panel);
+    padding:18px 20px; margin:20px 0;
+  }
+  .quiz-item__q{
+    font-family:var(--font-mono); font-size:11px; color:var(--accent-2);
+    letter-spacing:.05em; margin-bottom:8px;
+  }
+  .quiz-item__text{font-size:15px; margin-bottom:14px; color:var(--ink);}
+  .quiz-opts{display:flex; flex-direction:column; gap:8px;}
+  .quiz-opt{
+    display:block; text-align:left; width:100%;
+    background:var(--bg-deep); border:1px solid var(--panel-line);
+    color:var(--ink); padding:10px 14px; font-size:14px; font-family:var(--font-sans);
+    cursor:pointer; border-radius:2px; transition:border-color .15s, background .15s;
+  }
+  .quiz-opt:hover{border-color:var(--accent-2);}
+  .quiz-opt.correct{border-color:var(--correct); background:rgba(92,232,154,0.1); color:var(--correct);}
+  .quiz-opt.wrong{border-color:var(--wrong); background:rgba(255,107,107,0.1); color:var(--wrong);}
+  .quiz-opt[disabled]{cursor:default;}
+  .quiz-item__fb{
+    margin-top:10px; font-size:13.5px; color:var(--ink-dim); min-height:1em;
+  }
+
+  .stamp-wrap{margin-top:12px;}
+  .stamp-btn{
+    font-family:var(--font-mono); font-size:12px; letter-spacing:.05em;
+    background:none; color:var(--accent-2); border:1px solid var(--accent-2);
+    padding:8px 14px; cursor:pointer; border-radius:2px; text-transform:uppercase;
+  }
+  .stamp-btn:hover{background:rgba(109,224,255,0.08);}
+  .stamp-answer{
+    display:none; margin-top:12px; padding:14px 16px;
+    border:2px solid var(--correct); color:var(--correct);
+    font-family:var(--font-mono); font-size:13.5px; position:relative;
+    background:rgba(92,232,154,0.05);
+  }
+  .stamp-answer.is-shown{display:block;}
+  .stamp-answer__label{
+    position:absolute; top:-11px; left:12px; background:var(--bg);
+    padding:0 8px; font-size:10px; letter-spacing:.15em;
+  }
+  .stamp-answer p{color:inherit; margin:4px 0;}
+
+  .practice-task{
+    border-left:3px solid var(--ink-faint); padding-left:16px; margin:22px 0;
+  }
+  .practice-task__title{font-family:var(--font-mono); font-weight:600; font-size:14.5px; color:var(--ink); margin-bottom:6px;}
+
+  /* score */
+  #quizScore{
+    font-family:var(--font-mono); font-size:13px; color:var(--ink-dim);
+    margin-top:10px;
+  }
+
+  /* footer nav buttons */
+  .sheet__nav{
+    display:flex; justify-content:space-between; margin-top:46px;
+    padding-top:20px; border-top:1px dashed var(--panel-line);
+  }
+  .sheet__nav button{
+    font-family:var(--font-mono); font-size:12px; background:none;
+    border:1px solid var(--panel-line); color:var(--ink-dim);
+    padding:9px 16px; cursor:pointer; border-radius:2px;
+  }
+  .sheet__nav button:hover{border-color:var(--accent-2); color:var(--ink);}
+  .sheet__nav button:disabled{opacity:.3; cursor:default;}
+  .sheet__nav button:disabled:hover{border-color:var(--panel-line); color:var(--ink-dim);}
+
+  :focus-visible{outline:2px solid var(--accent-2); outline-offset:2px;}
+
+  /* =====================================================
+     MOBILE
+     ===================================================== */
+  @media (max-width:900px){
+    #sidebar{
+      width:100%; height:auto; bottom:auto; border-right:none;
+      border-bottom:1px solid var(--panel-line);
+      transform:translateY(0);
+    }
+    #toc{
+      max-height:0; overflow:hidden; transition:max-height .25s ease;
+      padding:0;
+    }
+    #sidebar.is-open #toc{max-height:70vh; overflow-y:auto; padding:10px 0 16px;}
+    #sidebarToggle{
+      display:flex; align-items:center; gap:8px;
+      width:100%; background:none; border:none; border-top:1px dashed var(--panel-line);
+      color:var(--ink-dim); font-family:var(--font-mono); font-size:11px;
+      padding:10px 20px; cursor:pointer; text-transform:uppercase; letter-spacing:.1em;
+    }
+    #main{margin-left:0;}
+    .sheet{padding:44px 22px 60px;}
+  }
+</style>
+</head>
+<body>
+
+<div id="progressBar"></div>
+
+<aside id="sidebar">
+  <div class="titleblock">
+    <p class="titleblock__eyebrow">Lembar Materi &mdash; Bahasa C</p>
+    <h1 class="titleblock__title">Dasar Pemrograman Bahasa C</h1>
+    <div class="titleblock__meta">
+      <span><b>Durasi</b>330&ndash;360 menit</span>
+      <span><b>Revisi</b>1.3</span>
+      <span><b>Jumlah Sheet</b><span id="sheetCountMeta">–</span></span>
+      <span><b>Format</b>Web</span>
+    </div>
+  </div>
+  <nav id="toc" aria-label="Daftar materi"></nav>
+  <button id="sidebarToggle" type="button" aria-expanded="false">☰ Daftar Isi</button>
+</aside>
+
+<main id="main">
+
+  <!-- =====================================================
+       SHEET — COVER
+       ===================================================== -->
+  <section class="sheet" id="sheet-cover" data-nav="Sampul">
+    <div class="cover__eyebrow">Sesi Perkuliahan / Pelatihan &middot; 4 Bagian Materi</div>
+    <h1 class="cover__title">Bahasa <span>C</span><br>&amp; Struktur Program</h1>
+    <p class="cover__sub">Fondasi bahasa pemrograman C: dari sejarah, karakteristik, proses kompilasi, anatomi program, variabel, tipe data, operator, percabangan, perulangan, fungsi, hingga mini project yang menggabungkan semuanya. Materi disusun sebagai kumpulan "sheet" yang dikelompokkan per bagian — dapat ditambah untuk topik lanjutan berikutnya.</p>
+    <div class="cover__meta">
+      <div><b>Bagian 1</b><span>Introduction to C &amp; Struktur Program</span></div>
+      <div><b>Bagian 2</b><span>Variabel, Tipe Data &amp; Operator</span></div>
+      <div><b>Bagian 3</b><span>If-Else, Loop &amp; Fungsi</span></div>
+      <div><b>Bagian 4</b><span>Mini Project</span></div>
+    </div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 01 — AGENDA
+       ===================================================== -->
+  <section class="sheet" id="sheet-agenda" data-nav="Agenda &amp; Tujuan" data-section="Bagian 1 &middot; Introduction to C &amp; Struktur Program">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Rencana Sesi &middot; Bagian 1</p>
+        <h2 class="sheet__title">Agenda &amp; Tujuan Pembelajaran</h2>
+      </div>
+      <div class="sheet__stamp"><b>Total</b> 90 menit</div>
+    </header>
+    <div class="sheet__body">
+      <h3>Tujuan Pembelajaran</h3>
+      <ul>
+        <li>Menjelaskan sejarah singkat dan karakteristik bahasa C.</li>
+        <li>Memahami tahapan proses kompilasi program C dari kode sumber menjadi executable.</li>
+        <li>Mengidentifikasi bagian-bagian struktur sebuah program C (preprocessor directive, fungsi <code>main()</code>, statement, komentar).</li>
+        <li>Menulis dan menjalankan program C pertama (<code>Hello, World!</code>).</li>
+        <li>Mengenali aturan penulisan dasar dan kesalahan (error) yang paling sering terjadi bagi pemula.</li>
+      </ul>
+
+      <h3>Rundown 90 Menit</h3>
+      <div class="ruler">
+        <div class="ruler__row"><span class="ruler__time">00:00</span><span class="ruler__dur">5 menit</span><span class="ruler__desc">Pembukaan, apersepsi, dan tujuan pembelajaran.</span></div>
+        <div class="ruler__row"><span class="ruler__time">00:05</span><span class="ruler__dur">15 menit</span><span class="ruler__desc"><b>Sejarah Bahasa C</b> — asal-usul, evolusi standar (K&amp;R, ANSI/ISO C).</span></div>
+        <div class="ruler__row"><span class="ruler__time">00:20</span><span class="ruler__dur">10 menit</span><span class="ruler__desc"><b>Karakteristik &amp; Alasan Belajar C</b> — kelebihan, penggunaan di industri.</span></div>
+        <div class="ruler__row"><span class="ruler__time">00:30</span><span class="ruler__dur">10 menit</span><span class="ruler__desc"><b>Proses Kompilasi</b> — preprocessor, compiler, linker, executable.</span></div>
+        <div class="ruler__row"><span class="ruler__time">00:40</span><span class="ruler__dur">20 menit</span><span class="ruler__desc"><b>Struktur Program C</b> — anatomi program, dibedah baris per baris.</span></div>
+        <div class="ruler__row"><span class="ruler__time">01:00</span><span class="ruler__dur">10 menit</span><span class="ruler__desc"><b>Program Pertama</b> — menulis &amp; menjalankan Hello World.</span></div>
+        <div class="ruler__row"><span class="ruler__time">01:10</span><span class="ruler__dur">5 menit</span><span class="ruler__desc"><b>Aturan Penulisan</b> — kesalahan umum pemula.</span></div>
+        <div class="ruler__row"><span class="ruler__time">01:15</span><span class="ruler__dur">15 menit</span><span class="ruler__desc"><b>Latihan Soal</b> — pilihan ganda &amp; praktik.</span></div>
+        <div class="ruler__row"><span class="ruler__time">01:30</span><span class="ruler__dur">selesai</span><span class="ruler__desc">Rangkuman &amp; penutup.</span></div>
+      </div>
+      <p class="dim" style="font-size:13px; margin-top:10px;">Alokasi waktu bersifat indikatif — sesuaikan dengan interaksi kelas.</p>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 02 — SEJARAH
+       ===================================================== -->
+  <section class="sheet" id="sheet-sejarah" data-nav="Sejarah Bahasa C" data-section="Bagian 1 &middot; Introduction to C &amp; Struktur Program">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Materi 01</p>
+        <h2 class="sheet__title">Sejarah Bahasa C</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 15 menit</div>
+    </header>
+    <div class="sheet__body">
+      <h3>Asal-usul</h3>
+      <p>Bahasa C dikembangkan oleh <b>Dennis Ritchie</b> di <b>Bell Labs</b> pada rentang <b>1972–1973</b>, sebagai penerus dari bahasa <b>B</b> (dibuat oleh Ken Thompson) yang sendirinya terinspirasi dari <b>BCPL</b>. C awalnya dibuat untuk menulis ulang sistem operasi <b>UNIX</b> agar tidak lagi bergantung penuh pada bahasa assembly.</p>
+
+      <h3>Garis Waktu Standar</h3>
+      <table class="tech">
+        <thead><tr><th>Tahun</th><th>Standar / Kejadian</th><th>Catatan</th></tr></thead>
+        <tbody>
+          <tr><td>1972–1973</td><td>C diciptakan</td><td>Dennis Ritchie, Bell Labs</td></tr>
+          <tr><td>1978</td><td>K&amp;R C</td><td>Buku <i>"The C Programming Language"</i> oleh Kernighan &amp; Ritchie menjadi acuan tidak resmi</td></tr>
+          <tr><td>1989 / 1990</td><td>ANSI C (C89) / ISO C90</td><td>Standardisasi resmi pertama</td></tr>
+          <tr><td>1999</td><td>C99</td><td>Menambahkan <code>//</code> komentar satu baris, deklarasi variabel campur statement, dsb.</td></tr>
+          <tr><td>2011</td><td>C11</td><td>Dukungan multi-threading, penyempurnaan lainnya</td></tr>
+          <tr><td>2018 / 2023</td><td>C17 / C23</td><td>Standar terbaru yang digunakan compiler modern</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout"><b>Poin penting:</b> Materi ini menggunakan gaya penulisan yang kompatibel dengan C99 ke atas (misalnya komentar <code>//</code>). Beberapa compiler lama (strict C89) mungkin memerlukan flag tambahan.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 03 — KARAKTERISTIK
+       ===================================================== -->
+  <section class="sheet" id="sheet-karakteristik" data-nav="Karakteristik &amp; Alasan Belajar" data-section="Bagian 1 &middot; Introduction to C &amp; Struktur Program">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Materi 02</p>
+        <h2 class="sheet__title">Karakteristik &amp; Mengapa Belajar C</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 10 menit</div>
+    </header>
+    <div class="sheet__body">
+      <h3>Karakteristik Utama</h3>
+      <ul>
+        <li><b>Bahasa tingkat menengah</b> — posisinya di "tengah": tidak serumit bahasa mesin/assembly yang harus mengatur komputer sampai detail terkecil, tapi juga tidak seinstan bahasa modern yang menyembunyikan cara kerja memori. C tetap mengizinkan kita "menyentuh" memori komputer secara langsung lewat pointer.</li>
+        <li><b>Compiled</b> — sebelum bisa dijalankan, seluruh kode diterjemahkan lebih dulu menjadi bahasa mesin, mirip menerjemahkan satu buku utuh sebelum dibaca — bukan diterjemahkan kalimat demi kalimat sambil dibaca (itu cara kerja bahasa <i>interpreted</i>, seperti Python).</li>
+        <li><b>Prosedural</b> — program dijalankan sebagai daftar langkah yang dikerjakan satu per satu dari atas ke bawah, mirip mengikuti resep masakan, dikelompokkan jadi fungsi-fungsi yang dipanggil saat dibutuhkan.</li>
+        <li><b>Statically typed</b> — tipe data sebuah variabel (misalnya angka bulat atau huruf) ditentukan sejak awal dan tidak berubah selama program berjalan — seperti kotak penyimpanan yang sudah diberi label sejak awal, isinya harus sesuai label itu.</li>
+        <li><b>Portabel</b> — kode C yang sama umumnya bisa dikompilasi ulang dan dijalankan di berbagai jenis komputer/sistem operasi, hanya dengan sedikit penyesuaian.</li>
+        <li><b>Minim fitur bawaan</b> — bahasa intinya sengaja dibuat "kecil" dan sederhana; kemampuan tambahan (misalnya mencetak teks) datang dari <i>library</i> standar yang terpisah, bukan tertanam di dalam bahasanya sendiri.</li>
+      </ul>
+
+      <h3>Mengapa C Masih Relevan?</h3>
+      <ul>
+        <li>Fondasi sebagian besar sistem operasi modern (kernel Linux, bagian dari Windows/macOS ditulis dalam C).</li>
+        <li>Dasar dari banyak bahasa lain: sintaks C memengaruhi C++, Java, C#, JavaScript, hingga Rust.</li>
+        <li>Digunakan luas pada <b>sistem tertanam (embedded system)</b>, mikrokontroler, dan driver perangkat keras.</li>
+        <li>Membantu memahami konsep dasar komputer: memori, pointer, alokasi memori manual — fondasi penting sebelum mempelajari bahasa lain.</li>
+      </ul>
+
+      <div class="callout"><b>Diskusi kelas (opsional, 2 menit):</b> Minta mahasiswa menyebutkan perangkat/aplikasi di sekitar mereka yang kemungkinan besar memiliki komponen ditulis dalam C.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 04 — PROSES KOMPILASI
+       ===================================================== -->
+  <section class="sheet" id="sheet-kompilasi" data-nav="Proses Kompilasi" data-section="Bagian 1 &middot; Introduction to C &amp; Struktur Program">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Materi 03</p>
+        <h2 class="sheet__title">Proses Kompilasi</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 10 menit</div>
+    </header>
+    <div class="sheet__body">
+      <p>Sebelum bisa dijalankan, kode sumber C harus melewati beberapa tahap hingga menjadi program yang dapat dieksekusi (executable) — bayangkan seperti proses membuat sebuah mobil: mulai dari menyiapkan bahan, membentuknya, merakit komponen, sampai akhirnya siap dipakai. Kode C juga melewati beberapa "stasiun kerja" berikut sebelum siap dijalankan:</p>
+      <div class="pipeline">
+        <div class="pipeline__step">
+          <div class="pipeline__num">01</div>
+          <div class="pipeline__name">Preprocessing</div>
+          <div class="pipeline__file">program.c → program.i</div>
+        </div>
+        <div class="pipeline__arrow">&rarr;</div>
+        <div class="pipeline__step">
+          <div class="pipeline__num">02</div>
+          <div class="pipeline__name">Compiling</div>
+          <div class="pipeline__file">program.i → program.s / .o</div>
+        </div>
+        <div class="pipeline__arrow">&rarr;</div>
+        <div class="pipeline__step">
+          <div class="pipeline__num">03</div>
+          <div class="pipeline__name">Assembling</div>
+          <div class="pipeline__file">program.s → program.o</div>
+        </div>
+        <div class="pipeline__arrow">&rarr;</div>
+        <div class="pipeline__step">
+          <div class="pipeline__num">04</div>
+          <div class="pipeline__name">Linking</div>
+          <div class="pipeline__file">program.o → program.exe</div>
+        </div>
+      </div>
+      <ul>
+        <li><b>Preprocessing</b> (menyiapkan bahan) — baris yang diawali tanda pagar <code>#</code> diproses lebih dulu. Misalnya isi <code>#include</code> "ditempel" masuk ke kode kita, dan <code>#define</code> diganti dengan nilainya.</li>
+        <li><b>Compiling</b> (menerjemahkan) — kode C yang kita tulis diterjemahkan menjadi bahasa assembly, bahasa tingkat rendah yang lebih dekat dengan cara kerja prosesor.</li>
+        <li><b>Assembling</b> (merakit jadi kode biner) — kode assembly tadi diubah menjadi kode objek berupa angka biner (0 dan 1) yang dimengerti komputer, tapi masih berupa potongan lepas, belum jadi program utuh.</li>
+        <li><b>Linking</b> (menyatukan jadi satu) — semua potongan kode objek digabung dengan library yang dipakai (misalnya fungsi <code>printf</code> dari <code>stdio</code>) menjadi satu file executable yang siap dijalankan.</li>
+      </ul>
+      <div class="callout"><b>Contoh perintah (GCC):</b> <code>gcc program.c -o program</code> lalu jalankan dengan <code>./program</code> (Linux/macOS) atau <code>program.exe</code> (Windows).</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 05 — STRUKTUR PROGRAM (SIGNATURE DIAGRAM)
+       ===================================================== -->
+  <section class="sheet" id="sheet-struktur" data-nav="Struktur Program C" data-section="Bagian 1 &middot; Introduction to C &amp; Struktur Program">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Materi 04 &middot; Detail Utama</p>
+        <h2 class="sheet__title">Anatomi Program C</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 20 menit</div>
+    </header>
+    <div class="sheet__body">
+      <p>Setiap program C, sesederhana apapun, mengikuti struktur dasar yang sama. Berikut pembacaan program contoh, baris demi baris:</p>
+
+      <div class="diagram">
+        <div class="diagram__bar"><span class="diagram__dot"></span><span class="diagram__dot"></span><span class="diagram__dot"></span>&nbsp; biodata.c</div>
+
+        <div class="diagram__row">
+          <div class="diagram__code"><span class="kw">#include</span> &lt;stdio.h&gt;</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>① Preprocessor Directive</b>Baris perintah khusus yang diawali tanda pagar <code>#</code>, diproses duluan sebelum kode lainnya. Di sini, <code>#include</code> berarti "sisipkan isi file <code>stdio.h</code> ke sini" agar fungsi input/output seperti <code>printf()</code> dapat digunakan.</div>
+        </div>
+
+        <div class="diagram__row">
+          <div class="diagram__code"><span class="cm">// Program menampilkan biodata</span></div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>② Komentar</b>Diawali <code>//</code> (satu baris) atau <code>/* ... */</code> (banyak baris). Diabaikan compiler, hanya untuk dokumentasi manusia.</div>
+        </div>
+
+        <div class="diagram__row">
+          <div class="diagram__code"><span class="kw">int</span> <span class="fn">main</span>() {</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>③ Fungsi main() — Titik Masuk</b>Setiap program C wajib punya tepat satu <code>main()</code>. Di sinilah eksekusi program dimulai.</div>
+        </div>
+
+        <div class="diagram__row">
+          <div class="diagram__code">&nbsp;&nbsp;<span class="fn">printf</span>(<span class="str">"Nama : Akbar\n"</span>);</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>④ Statement</b>Satu instruksi/perintah. Selalu diakhiri titik koma <code>;</code>.</div>
+        </div>
+
+        <div class="diagram__row">
+          <div class="diagram__code">&nbsp;&nbsp;<span class="kw">return</span> 0;</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>⑤ Return Statement</b>Mengembalikan nilai ke sistem operasi. <code>0</code> secara konvensi berarti program selesai tanpa error.</div>
+        </div>
+
+        <div class="diagram__row">
+          <div class="diagram__code">}</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>⑥ Kurung Kurawal Penutup</b>Menandai akhir blok tubuh fungsi <code>main()</code>.</div>
+        </div>
+      </div>
+
+      <h3>Ringkasan Elemen Wajib</h3>
+      <table class="tech">
+        <thead><tr><th>Elemen</th><th>Wajib?</th><th>Keterangan</th></tr></thead>
+        <tbody>
+          <tr><td><code>#include</code></td><td>Sesuai kebutuhan</td><td>Wajib bila memakai fungsi library, misal <code>stdio.h</code> untuk <code>printf</code></td></tr>
+          <tr><td><code>int main()</code></td><td>Wajib</td><td>Harus ada persis satu di setiap program</td></tr>
+          <tr><td><code>{ }</code></td><td>Wajib</td><td>Menandai awal &amp; akhir blok kode</td></tr>
+          <tr><td><code>;</code></td><td>Wajib</td><td>Mengakhiri setiap statement</td></tr>
+          <tr><td><code>return 0;</code></td><td>Direkomendasikan</td><td>Menandakan program berakhir normal</td></tr>
+          <tr><td>Komentar</td><td>Opsional</td><td>Tidak memengaruhi jalannya program</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 06 — HELLO WORLD
+       ===================================================== -->
+  <section class="sheet" id="sheet-helloworld" data-nav="Program Pertama" data-section="Bagian 1 &middot; Introduction to C &amp; Struktur Program">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Materi 05</p>
+        <h2 class="sheet__title">Program Pertama: Hello, World!</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 10 menit</div>
+    </header>
+    <div class="sheet__body">
+      <h3>Kode Program</h3>
+<pre class="code"><span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="fn">printf</span>(<span class="str">"Hello, World!\n"</span>);
+    <span class="kw">return</span> 0;
+}</pre>
+      <h3>Langkah Menjalankan</h3>
+      <ol>
+        <li>Simpan kode di atas dengan nama file berekstensi <code>.c</code>, misal <code>hello.c</code>.</li>
+        <li>Kompilasi lewat terminal: <code>gcc hello.c -o hello</code></li>
+        <li>Jalankan hasilnya: <code>./hello</code> (Linux/macOS) atau <code>hello.exe</code> (Windows).</li>
+        <li>Output yang muncul di layar: <code>Hello, World!</code></li>
+      </ol>
+      <div class="callout"><b>Catatan <code>\n</code>:</b> Ini adalah <i>escape sequence</i> yang berarti "pindah baris baru" — bukan bagian dari teks yang tampil di layar.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 07 — ATURAN PENULISAN
+       ===================================================== -->
+  <section class="sheet" id="sheet-aturan" data-nav="Aturan Penulisan" data-section="Bagian 1 &middot; Introduction to C &amp; Struktur Program">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Materi 06</p>
+        <h2 class="sheet__title">Aturan Penulisan &amp; Kesalahan Umum</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 5 menit</div>
+    </header>
+    <div class="sheet__body">
+      <h3>Aturan Dasar</h3>
+      <ul>
+        <li><b>Case-sensitive</b> — <code>main</code> berbeda dengan <code>Main</code>.</li>
+        <li>Setiap <b>statement diakhiri titik koma <code>;</code></b>.</li>
+        <li>Blok kode diapit <b>kurung kurawal <code>{ }</code></b> yang harus berpasangan.</li>
+        <li>Indentasi (spasi/tab di awal baris) tidak wajib secara sintaks, tapi <b>sangat disarankan</b> untuk keterbacaan.</li>
+        <li>Nama variabel/fungsi hanya boleh berisi huruf, angka, underscore, dan tidak boleh diawali angka.</li>
+      </ul>
+
+      <h3>Kesalahan Umum Pemula</h3>
+      <table class="tech">
+        <thead><tr><th>Kesalahan</th><th>Contoh</th><th>Perbaikan</th></tr></thead>
+        <tbody>
+          <tr><td>Lupa titik koma</td><td><code>printf("Hi")</code></td><td><code>printf("Hi");</code></td></tr>
+          <tr><td>Lupa header</td><td>memakai <code>printf</code> tanpa <code>#include &lt;stdio.h&gt;</code></td><td>Tambahkan <code>#include &lt;stdio.h&gt;</code> di baris atas</td></tr>
+          <tr><td>Kurung tidak seimbang</td><td><code>int main() { return 0;</code></td><td>Pastikan setiap <code>{</code> punya pasangan <code>}</code></td></tr>
+          <tr><td>Salah huruf besar/kecil</td><td><code>Printf(...)</code></td><td><code>printf(...)</code> (huruf kecil semua)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 08 — LATIHAN SOAL
+       ===================================================== -->
+  <section class="sheet" id="sheet-latihan" data-nav="Latihan Soal (Bagian 1)" data-section="Bagian 1 &middot; Introduction to C &amp; Struktur Program">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Evaluasi &middot; Bagian 1</p>
+        <h2 class="sheet__title">Latihan Soal</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 15 menit</div>
+    </header>
+    <div class="sheet__body">
+
+      <h3>Bagian A &middot; Pilihan Ganda</h3>
+      <p class="dim" style="font-size:13.5px;">Klik salah satu opsi untuk melihat apakah jawabanmu benar.</p>
+      <div id="quizContainer"></div>
+      <div id="quizScore"></div>
+
+      <h3>Bagian B &middot; Praktik &amp; Analisis</h3>
+
+      <div class="practice-task">
+        <div class="practice-task__title">Soal 1 — Tebak Output</div>
+        <p>Apa yang akan ditampilkan oleh program berikut di layar?</p>
+<pre class="code"><span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="fn">printf</span>(<span class="str">"Belajar"</span>);
+    <span class="fn">printf</span>(<span class="str">"C\n"</span>);
+    <span class="fn">printf</span>(<span class="str">"Itu Seru"</span>);
+    <span class="kw">return</span> 0;
+}</pre>
+        <div class="stamp-wrap">
+          <button class="stamp-btn" data-target="ans1">Lihat Kunci Jawaban</button>
+          <div class="stamp-answer" id="ans1">
+            <span class="stamp-answer__label">Kunci Jawaban</span>
+            <p><code>BelajarC</code> lalu baris baru, lalu <code>Itu Seru</code>.</p>
+            <p class="dim" style="color:inherit;">Karena <code>printf</code> pertama dan kedua tidak diakhiri <code>\n</code>, keduanya tampil di baris yang sama: "BelajarC". Baru setelah <code>\n</code> pada printf kedua, teks pindah ke baris baru untuk printf ketiga.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="practice-task">
+        <div class="practice-task__title">Soal 2 — Temukan &amp; Perbaiki Kesalahan</div>
+        <p>Kode berikut mengandung beberapa kesalahan. Temukan semuanya sebelum melihat kunci jawaban.</p>
+<pre class="code"><span class="kw">include</span> &lt;stdio.h&gt;
+
+int Main() {
+    printf("Halo Dunia!\n")
+    return 0
+}</pre>
+        <div class="stamp-wrap">
+          <button class="stamp-btn" data-target="ans2">Lihat Kunci Jawaban</button>
+          <div class="stamp-answer" id="ans2">
+            <span class="stamp-answer__label">Kunci Jawaban</span>
+            <p>1. <code>include</code> harus <code>#include</code> (tanda pagar hilang).</p>
+            <p>2. <code>Main</code> harus <code>main</code> (huruf kecil semua — C case-sensitive).</p>
+            <p>3. Baris <code>printf(...)</code> tidak diakhiri titik koma.</p>
+            <p>4. Baris <code>return 0</code> tidak diakhiri titik koma.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="practice-task">
+        <div class="practice-task__title">Soal 3 — Menulis Program</div>
+        <p>Tulis program C yang menampilkan biodata berikut, masing-masing pada baris terpisah: <b>Nama</b>, <b>NIM/NPM</b>, dan <b>Program Studi</b>. Gunakan minimal tiga pemanggilan <code>printf()</code>.</p>
+        <div class="stamp-wrap">
+          <button class="stamp-btn" data-target="ans3">Lihat Contoh Jawaban</button>
+          <div class="stamp-answer" id="ans3">
+            <span class="stamp-answer__label">Contoh Jawaban</span>
+<pre class="code" style="margin:8px 0 0; border:none; background:none; padding:0; color:inherit;"><span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="fn">printf</span>(<span class="str">"Nama : Akbar\n"</span>);
+    <span class="fn">printf</span>(<span class="str">"NIM  : 21312345\n"</span>);
+    <span class="fn">printf</span>(<span class="str">"Prodi: Teknik Informatika\n"</span>);
+    <span class="kw">return</span> 0;
+}</pre>
+            <p class="dim" style="color:inherit;">Jawaban siswa boleh berbeda selama strukturnya benar (header, main, printf diakhiri ; , return 0).</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 09 — RANGKUMAN BAGIAN 1
+       ===================================================== -->
+  <section class="sheet" id="sheet-penutup-1" data-nav="Rangkuman Bagian 1" data-section="Bagian 1 &middot; Introduction to C &amp; Struktur Program">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Penutup Bagian 1</p>
+        <h2 class="sheet__title">Rangkuman</h2>
+      </div>
+      <div class="sheet__stamp"><b>Sheet</b> Akhir Bagian 1</div>
+    </header>
+    <div class="sheet__body">
+      <ul>
+        <li>Bahasa C diciptakan Dennis Ritchie (1972–1973) di Bell Labs, menjadi fondasi banyak bahasa modern.</li>
+        <li>Program C melewati 4 tahap: preprocessing → compiling → assembling → linking.</li>
+        <li>Struktur wajib: <code>#include</code> (sesuai kebutuhan), <code>int main() { ... }</code>, statement diakhiri <code>;</code>, dan <code>return</code>.</li>
+        <li>C bersifat case-sensitive dan ketat terhadap tanda baca (titik koma, kurung kurawal).</li>
+      </ul>
+      <div class="callout"><b>Selanjutnya — Bagian 2:</b> Variabel, Tipe Data &amp; Operator. Bagian ini membahas cara menyimpan data dalam program, jenis-jenis tipe data di C, dan operator untuk memanipulasinya.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 10 — AGENDA BAGIAN 2
+       ===================================================== -->
+  <section class="sheet" id="sheet-agenda-2" data-nav="Agenda Bagian 2" data-section="Bagian 2 &middot; Variabel, Tipe Data &amp; Operator">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Rencana Sesi &middot; Bagian 2</p>
+        <h2 class="sheet__title">Variabel, Tipe Data &amp; Operator</h2>
+      </div>
+      <div class="sheet__stamp"><b>Total</b> 90 menit</div>
+    </header>
+    <div class="sheet__body">
+      <h3>Tujuan Pembelajaran</h3>
+      <ul>
+        <li>Menjelaskan konsep variabel sebagai tempat penyimpanan data dan aturan penamaannya.</li>
+        <li>Membedakan deklarasi dan inisialisasi variabel.</li>
+        <li>Mengenal tipe data dasar di C (<code>int</code>, <code>float</code>, <code>double</code>, <code>char</code>) beserta ukuran dan jangkauannya.</li>
+        <li>Menggunakan operator aritmatika, relasional, logika, penugasan, serta increment/decrement.</li>
+        <li>Memahami urutan pengerjaan (precedence) operator dalam sebuah ekspresi.</li>
+      </ul>
+
+      <h3>Rundown 90 Menit</h3>
+      <div class="ruler">
+        <div class="ruler__row"><span class="ruler__time">00:00</span><span class="ruler__dur">5 menit</span><span class="ruler__desc">Pembukaan &amp; kaitan dengan materi Bagian 1.</span></div>
+        <div class="ruler__row"><span class="ruler__time">00:05</span><span class="ruler__dur">20 menit</span><span class="ruler__desc"><b>Variabel</b> — konsep, deklarasi, inisialisasi, aturan penamaan.</span></div>
+        <div class="ruler__row"><span class="ruler__time">00:25</span><span class="ruler__dur">25 menit</span><span class="ruler__desc"><b>Tipe Data</b> — tipe dasar, modifier, ukuran memori, <code>sizeof()</code>.</span></div>
+        <div class="ruler__row"><span class="ruler__time">00:50</span><span class="ruler__dur">25 menit</span><span class="ruler__desc"><b>Operator</b> — aritmatika, penugasan, relasional, logika, increment/decrement, precedence.</span></div>
+        <div class="ruler__row"><span class="ruler__time">01:15</span><span class="ruler__dur">15 menit</span><span class="ruler__desc"><b>Latihan Soal</b> — pilihan ganda &amp; praktik.</span></div>
+        <div class="ruler__row"><span class="ruler__time">01:30</span><span class="ruler__dur">selesai</span><span class="ruler__desc">Rangkuman &amp; penutup.</span></div>
+      </div>
+      <p class="dim" style="font-size:13px; margin-top:10px;">Alokasi waktu bersifat indikatif — sesuaikan dengan interaksi kelas.</p>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 11 — VARIABEL
+       ===================================================== -->
+  <section class="sheet" id="sheet-variabel" data-nav="Variabel" data-section="Bagian 2 &middot; Variabel, Tipe Data &amp; Operator">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Materi 07</p>
+        <h2 class="sheet__title">Variabel</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 20 menit</div>
+    </header>
+    <div class="sheet__body">
+      <h3>Apa itu Variabel?</h3>
+      <p><b>Variabel</b> adalah tempat penyimpanan data di memori yang diberi nama, sehingga nilainya dapat digunakan atau diubah selama program berjalan. Setiap variabel di C harus dideklarasikan dengan tipe data tertentu sebelum digunakan.</p>
+
+      <h3>Deklarasi &amp; Inisialisasi</h3>
+      <div class="diagram">
+        <div class="diagram__bar"><span class="diagram__dot"></span><span class="diagram__dot"></span><span class="diagram__dot"></span>&nbsp; variabel.c</div>
+
+        <div class="diagram__row">
+          <div class="diagram__code"><span class="kw">int</span> umur;</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>① Deklarasi</b>Memberi tahu compiler bahwa <code>umur</code> bertipe <code>int</code>. Nilainya belum ditentukan (sampah/tidak pasti).</div>
+        </div>
+
+        <div class="diagram__row">
+          <div class="diagram__code">umur = 20;</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>② Assignment</b>Memberikan nilai <code>20</code> ke variabel <code>umur</code> yang sudah dideklarasikan.</div>
+        </div>
+
+        <div class="diagram__row">
+          <div class="diagram__code"><span class="kw">float</span> tinggi = <span class="str">175.5</span>;</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>③ Inisialisasi</b>Deklarasi sekaligus pemberian nilai awal dalam satu baris.</div>
+        </div>
+
+        <div class="diagram__row">
+          <div class="diagram__code"><span class="kw">int</span> a, b, c;</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>④ Deklarasi Ganda</b>Beberapa variabel dengan tipe sama dapat dideklarasikan sekaligus, dipisah koma.</div>
+        </div>
+      </div>
+
+      <h3>Aturan Penamaan Variabel</h3>
+      <ul>
+        <li>Hanya boleh berisi huruf, angka, dan underscore <code>_</code>.</li>
+        <li>Tidak boleh diawali dengan angka (misal <code>2skor</code> tidak valid).</li>
+        <li>Tidak boleh sama dengan kata kunci (keyword) bahasa C, misalnya <code>int</code>, <code>return</code>, <code>for</code>.</li>
+        <li>Bersifat <b>case-sensitive</b> — <code>nilai</code> dan <code>Nilai</code> adalah variabel berbeda.</li>
+        <li>Sebaiknya deskriptif, misalnya <code>totalHarga</code> lebih jelas daripada <code>x</code>.</li>
+      </ul>
+
+      <table class="tech">
+        <thead><tr><th>Nama Variabel</th><th>Valid?</th><th>Alasan</th></tr></thead>
+        <tbody>
+          <tr><td><code>nilaiUjian</code></td><td>Ya</td><td>Huruf &amp; huruf kapital, tanpa spasi</td></tr>
+          <tr><td><code>total_1</code></td><td>Ya</td><td>Underscore &amp; angka di akhir diperbolehkan</td></tr>
+          <tr><td><code>1nilai</code></td><td>Tidak</td><td>Diawali angka</td></tr>
+          <tr><td><code>harga barang</code></td><td>Tidak</td><td>Mengandung spasi</td></tr>
+          <tr><td><code>float</code></td><td>Tidak</td><td>Merupakan kata kunci (keyword)</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout"><b>Catatan:</b> Variabel yang dideklarasikan tanpa inisialisasi berisi nilai acak (garbage value) — jangan pernah menggunakan nilai variabel sebelum diberi nilai awal.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 12 — TIPE DATA
+       ===================================================== -->
+  <section class="sheet" id="sheet-tipedata" data-nav="Tipe Data" data-section="Bagian 2 &middot; Variabel, Tipe Data &amp; Operator">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Materi 08</p>
+        <h2 class="sheet__title">Tipe Data</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 25 menit</div>
+    </header>
+    <div class="sheet__body">
+      <p>Tipe data menentukan jenis nilai yang dapat disimpan sebuah variabel, seberapa besar ukurannya di memori, dan operasi apa saja yang berlaku untuknya.</p>
+
+      <h3>Tipe Data Dasar</h3>
+      <table class="tech">
+        <thead><tr><th>Tipe</th><th>Ukuran (umum)</th><th>Jangkauan (umum)</th><th>Format Specifier</th></tr></thead>
+        <tbody>
+          <tr><td><code>int</code></td><td>4 byte</td><td>-2.147.483.648 s/d 2.147.483.647</td><td><code>%d</code></td></tr>
+          <tr><td><code>float</code></td><td>4 byte</td><td>&plusmn;3.4 x 10<sup>38</sup> (6-7 digit desimal)</td><td><code>%f</code></td></tr>
+          <tr><td><code>double</code></td><td>8 byte</td><td>&plusmn;1.7 x 10<sup>308</sup> (15 digit desimal)</td><td><code>%lf</code></td></tr>
+          <tr><td><code>char</code></td><td>1 byte</td><td>1 karakter (misal <code>'A'</code>)</td><td><code>%c</code></td></tr>
+          <tr><td><code>void</code></td><td>&mdash;</td><td>Menyatakan "tidak ada nilai/tipe"</td><td>&mdash;</td></tr>
+        </tbody>
+      </table>
+      <p class="dim" style="font-size:13px;">Ukuran tepatnya bergantung pada compiler &amp; arsitektur mesin — gunakan <code>sizeof()</code> untuk memastikan.</p>
+
+      <h3>Modifier Tipe Data</h3>
+      <p>Modifier adalah kata tambahan sebelum tipe data untuk mengatur ulang kapasitas atau sifatnya — mirip memilih ukuran kardus (kecil/besar) sebelum menyimpan barang.</p>
+      <ul>
+        <li><code>short</code> / <code>long</code> — kata tambahan untuk memperkecil atau memperbesar jangkauan angka yang bisa ditampung, misalnya <code>long int</code> untuk angka yang jauh lebih besar dari <code>int</code> biasa.</li>
+        <li><code>signed</code> / <code>unsigned</code> — mengatur apakah variabel boleh menyimpan nilai negatif. <code>signed</code> (bawaan/default) boleh negatif maupun positif; <code>unsigned</code> hanya boleh positif (nol ke atas), tapi sebagai gantinya jangkauan angka positifnya jadi lebih besar.</li>
+      </ul>
+
+      <h3>Contoh Penggunaan &amp; <code>sizeof()</code></h3>
+<pre class="code"><span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> umur = 20;
+    <span class="kw">float</span> tinggi = <span class="str">175.5</span>;
+    <span class="kw">char</span> grade = <span class="str">'A'</span>;
+
+    <span class="fn">printf</span>(<span class="str">"Umur: %d tahun\n"</span>, umur);
+    <span class="fn">printf</span>(<span class="str">"Tinggi: %.1f cm\n"</span>, tinggi);
+    <span class="fn">printf</span>(<span class="str">"Grade: %c\n"</span>, grade);
+    <span class="fn">printf</span>(<span class="str">"Ukuran int: %zu byte\n"</span>, <span class="kw">sizeof</span>(umur));
+    <span class="kw">return</span> 0;
+}</pre>
+
+      <div class="callout"><b>Ingat:</b> Format specifier pada <code>printf</code>/<code>scanf</code> harus sesuai dengan tipe data variabelnya — salah pasang (misal <code>%d</code> untuk <code>float</code>) menghasilkan output yang tidak terduga.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 13 — OPERATOR
+       ===================================================== -->
+  <section class="sheet" id="sheet-operator" data-nav="Operator" data-section="Bagian 2 &middot; Variabel, Tipe Data &amp; Operator">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Materi 09</p>
+        <h2 class="sheet__title">Operator</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 25 menit</div>
+    </header>
+    <div class="sheet__body">
+      <h3>Operator Aritmatika</h3>
+      <table class="tech">
+        <thead><tr><th>Operator</th><th>Arti</th><th>Contoh</th><th>Hasil (jika a=10, b=3)</th></tr></thead>
+        <tbody>
+          <tr><td><code>+</code></td><td>Penjumlahan</td><td><code>a + b</code></td><td>13</td></tr>
+          <tr><td><code>-</code></td><td>Pengurangan</td><td><code>a - b</code></td><td>7</td></tr>
+          <tr><td><code>*</code></td><td>Perkalian</td><td><code>a * b</code></td><td>30</td></tr>
+          <tr><td><code>/</code></td><td>Pembagian</td><td><code>a / b</code></td><td>3 (pembagian bulat)</td></tr>
+          <tr><td><code>%</code></td><td>Modulus (sisa bagi)</td><td><code>a % b</code></td><td>1</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Operator Penugasan (Assignment)</h3>
+      <table class="tech">
+        <thead><tr><th>Operator</th><th>Setara Dengan</th></tr></thead>
+        <tbody>
+          <tr><td><code>a += b</code></td><td><code>a = a + b</code></td></tr>
+          <tr><td><code>a -= b</code></td><td><code>a = a - b</code></td></tr>
+          <tr><td><code>a *= b</code></td><td><code>a = a * b</code></td></tr>
+          <tr><td><code>a /= b</code></td><td><code>a = a / b</code></td></tr>
+          <tr><td><code>a %= b</code></td><td><code>a = a % b</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>Operator Relasional &amp; Logika</h3>
+      <table class="tech">
+        <thead><tr><th>Operator</th><th>Arti</th></tr></thead>
+        <tbody>
+          <tr><td><code>==</code></td><td>Sama dengan</td></tr>
+          <tr><td><code>!=</code></td><td>Tidak sama dengan</td></tr>
+          <tr><td><code>&gt;</code> / <code>&lt;</code></td><td>Lebih besar / lebih kecil</td></tr>
+          <tr><td><code>&gt;=</code> / <code>&lt;=</code></td><td>Lebih besar sama dengan / lebih kecil sama dengan</td></tr>
+          <tr><td><code>&amp;&amp;</code></td><td>AND logika — benar jika kedua sisi benar</td></tr>
+          <tr><td><code>||</code></td><td>OR logika — benar jika salah satu sisi benar</td></tr>
+          <tr><td><code>!</code></td><td>NOT logika — membalik nilai boolean</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Increment &amp; Decrement</h3>
+      <p><code>++</code> menambah 1, <code>--</code> mengurangi 1. Bentuk <b>prefix</b> (<code>++a</code>) mengubah nilai sebelum digunakan; bentuk <b>postfix</b> (<code>a++</code>) menggunakan nilai lama dulu baru menambahkannya.</p>
+
+<pre class="code"><span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> a = 5;
+    <span class="fn">printf</span>(<span class="str">"%d\n"</span>, a++); <span class="cm">// cetak 5, lalu a menjadi 6</span>
+    <span class="fn">printf</span>(<span class="str">"%d\n"</span>, ++a); <span class="cm">// a menjadi 7, lalu cetak 7</span>
+    <span class="kw">return</span> 0;
+}</pre>
+
+      <h3>Urutan Pengerjaan (Precedence)</h3>
+      <p>Sama seperti pelajaran matematika di sekolah — "kali dan bagi didahulukan daripada tambah dan kurang" — bahasa C juga punya aturan urutan pengerjaan operator saat sebuah baris kode memiliki lebih dari satu operator. Urutannya begini, dari yang paling didahulukan ke yang paling belakangan:</p>
+      <ol>
+        <li>Tanda kurung <code>( )</code></li>
+        <li>Increment/decrement <code>++ --</code></li>
+        <li>Perkalian, pembagian, modulus <code>* / %</code></li>
+        <li>Penjumlahan, pengurangan <code>+ -</code></li>
+        <li>Relasional <code>&lt; &lt;= &gt; &gt;=</code></li>
+        <li>Kesetaraan <code>== !=</code></li>
+        <li>Logika AND <code>&amp;&amp;</code>, lalu OR <code>||</code></li>
+        <li>Penugasan <code>= += -=</code> dst.</li>
+      </ol>
+      <div class="callout"><b>Contoh:</b> <code>hasil = 10 + 5 * 2;</code> menghasilkan <code>20</code> (perkalian dikerjakan lebih dulu), bukan <code>30</code>. Gunakan tanda kurung <code>(10 + 5) * 2</code> jika ingin urutan berbeda.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 14 — LATIHAN SOAL BAGIAN 2
+       ===================================================== -->
+  <section class="sheet" id="sheet-latihan-2" data-nav="Latihan Soal (Bagian 2)" data-section="Bagian 2 &middot; Variabel, Tipe Data &amp; Operator">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Evaluasi &middot; Bagian 2</p>
+        <h2 class="sheet__title">Latihan Soal</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 15 menit</div>
+    </header>
+    <div class="sheet__body">
+
+      <h3>Bagian A &middot; Pilihan Ganda</h3>
+      <p class="dim" style="font-size:13.5px;">Klik salah satu opsi untuk melihat apakah jawabanmu benar.</p>
+      <div id="quizContainer2"></div>
+      <div id="quizScore2"></div>
+
+      <h3>Bagian B &middot; Praktik &amp; Analisis</h3>
+
+      <div class="practice-task">
+        <div class="practice-task__title">Soal 1 — Tebak Output</div>
+        <p>Apa yang akan ditampilkan oleh program berikut di layar?</p>
+<pre class="code"><span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> a = 7, b = 2;
+    <span class="fn">printf</span>(<span class="str">"%d\n"</span>, a / b);
+    <span class="fn">printf</span>(<span class="str">"%d\n"</span>, a % b);
+    <span class="kw">return</span> 0;
+}</pre>
+        <div class="stamp-wrap">
+          <button class="stamp-btn" data-target="ans2-1">Lihat Kunci Jawaban</button>
+          <div class="stamp-answer" id="ans2-1">
+            <span class="stamp-answer__label">Kunci Jawaban</span>
+            <p><code>3</code> lalu <code>1</code>.</p>
+            <p class="dim" style="color:inherit;">Karena <code>a</code> dan <code>b</code> bertipe <code>int</code>, <code>7 / 2</code> menghasilkan pembagian bulat <code>3</code> (bukan 3.5). Sisa baginya, <code>7 % 2</code>, adalah <code>1</code>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="practice-task">
+        <div class="practice-task__title">Soal 2 — Temukan &amp; Perbaiki Kesalahan</div>
+        <p>Kode berikut mengandung beberapa kesalahan. Temukan semuanya sebelum melihat kunci jawaban.</p>
+<pre class="code"><span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    int 2nilai = 10
+    float harga = 15000
+    printf(<span class="str">"%d\n"</span>, 2nilai);
+    return 0;
+}</pre>
+        <div class="stamp-wrap">
+          <button class="stamp-btn" data-target="ans2-2">Lihat Kunci Jawaban</button>
+          <div class="stamp-answer" id="ans2-2">
+            <span class="stamp-answer__label">Kunci Jawaban</span>
+            <p>1. Nama variabel <code>2nilai</code> tidak valid karena diawali angka — ganti misalnya menjadi <code>nilai2</code>.</p>
+            <p>2. Baris <code>int nilai2 = 10</code> tidak diakhiri titik koma.</p>
+            <p>3. Baris <code>float harga = 15000</code> tidak diakhiri titik koma.</p>
+            <p>4. Variabel <code>harga</code> tidak pernah digunakan/dicetak, meski ini bukan error, sebaiknya dihindari kode yang tidak terpakai.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="practice-task">
+        <div class="practice-task__title">Soal 3 — Menulis Program</div>
+        <p>Tulis program C yang mendeklarasikan dua variabel bertipe <code>int</code> berisi panjang dan lebar sebuah persegi panjang, lalu hitung dan tampilkan luasnya (panjang &times; lebar) menggunakan <code>printf()</code>.</p>
+        <div class="stamp-wrap">
+          <button class="stamp-btn" data-target="ans2-3">Lihat Contoh Jawaban</button>
+          <div class="stamp-answer" id="ans2-3">
+            <span class="stamp-answer__label">Contoh Jawaban</span>
+<pre class="code" style="margin:8px 0 0; border:none; background:none; padding:0; color:inherit;"><span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> panjang = 8;
+    <span class="kw">int</span> lebar = 5;
+    <span class="kw">int</span> luas = panjang * lebar;
+
+    <span class="fn">printf</span>(<span class="str">"Luas persegi panjang: %d\n"</span>, luas);
+    <span class="kw">return</span> 0;
+}</pre>
+            <p class="dim" style="color:inherit;">Jawaban siswa boleh berbeda selama variabel dideklarasikan dengan tipe benar, operator perkalian digunakan, dan hasilnya dicetak dengan format specifier yang sesuai.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 15 — RANGKUMAN BAGIAN 2
+       ===================================================== -->
+  <section class="sheet" id="sheet-penutup-2" data-nav="Rangkuman Bagian 2" data-section="Bagian 2 &middot; Variabel, Tipe Data &amp; Operator">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Penutup Bagian 2</p>
+        <h2 class="sheet__title">Rangkuman</h2>
+      </div>
+      <div class="sheet__stamp"><b>Sheet</b> Akhir Bagian 2</div>
+    </header>
+    <div class="sheet__body">
+      <ul>
+        <li>Variabel adalah tempat penyimpanan data bernama, harus dideklarasikan dengan tipe sebelum dipakai.</li>
+        <li>Tipe data dasar: <code>int</code>, <code>float</code>, <code>double</code>, <code>char</code>, <code>void</code>, masing-masing punya ukuran &amp; format specifier sendiri.</li>
+        <li>Operator aritmatika, penugasan, relasional, logika, dan increment/decrement memiliki urutan pengerjaan (precedence) yang perlu diperhatikan.</li>
+      </ul>
+      <div class="callout"><b>Selanjutnya — Bagian 3:</b> If-Else, Loop &amp; Fungsi. Bagian ini membahas cara program mengambil keputusan (percabangan), mengulang instruksi (perulangan), dan memecah kode menjadi blok-blok yang bisa dipakai ulang (fungsi).</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 16 — AGENDA BAGIAN 3
+       ===================================================== -->
+  <section class="sheet" id="sheet-agenda-3" data-nav="Agenda Bagian 3" data-section="Bagian 3 &middot; If-Else, Loop &amp; Fungsi">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Rencana Sesi &middot; Bagian 3</p>
+        <h2 class="sheet__title">If-Else, Loop &amp; Fungsi</h2>
+      </div>
+      <div class="sheet__stamp"><b>Total</b> 90 menit</div>
+    </header>
+    <div class="sheet__body">
+      <h3>Tujuan Pembelajaran</h3>
+      <ul>
+        <li>Menggunakan struktur percabangan <code>if</code>, <code>else if</code>, <code>else</code>, dan <code>switch-case</code> untuk pengambilan keputusan.</li>
+        <li>Menggunakan struktur perulangan <code>for</code>, <code>while</code>, dan <code>do-while</code>, termasuk <code>break</code> dan <code>continue</code>.</li>
+        <li>Membuat dan memanggil fungsi sendiri: parameter, nilai kembali (<code>return</code>), dan fungsi <code>void</code>.</li>
+        <li>Memahami perbedaan variabel lokal dan global (scope).</li>
+      </ul>
+
+      <h3>Rundown 90 Menit</h3>
+      <div class="ruler">
+        <div class="ruler__row"><span class="ruler__time">00:00</span><span class="ruler__dur">5 menit</span><span class="ruler__desc">Pembukaan &amp; kaitan dengan operator relasional/logika dari Bagian 2.</span></div>
+        <div class="ruler__row"><span class="ruler__time">00:05</span><span class="ruler__dur">25 menit</span><span class="ruler__desc"><b>Percabangan (If-Else)</b> — if, else if, else, switch-case, nested if.</span></div>
+        <div class="ruler__row"><span class="ruler__time">00:30</span><span class="ruler__dur">25 menit</span><span class="ruler__desc"><b>Perulangan (Loop)</b> — for, while, do-while, break, continue.</span></div>
+        <div class="ruler__row"><span class="ruler__time">00:55</span><span class="ruler__dur">20 menit</span><span class="ruler__desc"><b>Fungsi</b> — deklarasi, parameter, return value, scope variabel.</span></div>
+        <div class="ruler__row"><span class="ruler__time">01:15</span><span class="ruler__dur">15 menit</span><span class="ruler__desc"><b>Latihan Soal</b> — pilihan ganda &amp; praktik.</span></div>
+        <div class="ruler__row"><span class="ruler__time">01:30</span><span class="ruler__dur">selesai</span><span class="ruler__desc">Rangkuman &amp; penutup.</span></div>
+      </div>
+      <p class="dim" style="font-size:13px; margin-top:10px;">Alokasi waktu bersifat indikatif — sesuaikan dengan interaksi kelas.</p>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 17 — PERCABANGAN (IF-ELSE)
+       ===================================================== -->
+  <section class="sheet" id="sheet-percabangan" data-nav="Percabangan (If-Else)" data-section="Bagian 3 &middot; If-Else, Loop &amp; Fungsi">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Materi 10</p>
+        <h2 class="sheet__title">Percabangan: if, else if, else</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 25 menit</div>
+    </header>
+    <div class="sheet__body">
+      <p>Percabangan memungkinkan program mengambil jalur eksekusi yang berbeda tergantung apakah suatu kondisi (ekspresi bernilai benar/salah) terpenuhi atau tidak.</p>
+
+      <h3>Bentuk if</h3>
+      <div class="diagram">
+        <div class="diagram__bar"><span class="diagram__dot"></span><span class="diagram__dot"></span><span class="diagram__dot"></span>&nbsp; nilai.c</div>
+
+        <div class="diagram__row">
+          <div class="diagram__code"><span class="kw">if</span> (nilai &gt;= 60) {</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>① Kondisi</b>Ekspresi di dalam <code>( )</code> dievaluasi. Jika hasilnya benar (bukan 0), blok di bawahnya dijalankan.</div>
+        </div>
+
+        <div class="diagram__row">
+          <div class="diagram__code">&nbsp;&nbsp;<span class="fn">printf</span>(<span class="str">"Lulus\n"</span>);</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>② Blok if</b>Dijalankan hanya jika kondisi bernilai benar.</div>
+        </div>
+
+        <div class="diagram__row">
+          <div class="diagram__code">} <span class="kw">else</span> {</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>③ else (opsional)</b>Dijalankan jika kondisi <code>if</code> bernilai salah. Boleh dihilangkan bila tidak diperlukan.</div>
+        </div>
+
+        <div class="diagram__row">
+          <div class="diagram__code">&nbsp;&nbsp;<span class="fn">printf</span>(<span class="str">"Tidak Lulus\n"</span>);</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>④ Blok else</b>Alternatif yang dijalankan bila kondisi tidak terpenuhi.</div>
+        </div>
+
+        <div class="diagram__row">
+          <div class="diagram__code">}</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>⑤ Penutup Blok</b>Menandai akhir struktur if-else.</div>
+        </div>
+      </div>
+
+      <h3>else if — Banyak Kondisi</h3>
+<pre class="code"><span class="kw">if</span> (nilai &gt;= 85) {
+    <span class="fn">printf</span>(<span class="str">"A\n"</span>);
+} <span class="kw">else if</span> (nilai &gt;= 70) {
+    <span class="fn">printf</span>(<span class="str">"B\n"</span>);
+} <span class="kw">else</span> {
+    <span class="fn">printf</span>(<span class="str">"C\n"</span>);
+}</pre>
+      <p class="dim" style="font-size:13.5px;">Kondisi dievaluasi berurutan dari atas; begitu satu kondisi benar, blok yang cocok dijalankan dan sisanya dilewati.</p>
+
+      <h3>switch-case</h3>
+      <p>Alternatif <code>if-else</code> bertingkat ketika membandingkan satu variabel dengan beberapa nilai spesifik (biasanya <code>int</code> atau <code>char</code>).</p>
+<pre class="code"><span class="kw">switch</span> (grade) {
+    <span class="kw">case</span> <span class="str">'A'</span>:
+        <span class="fn">printf</span>(<span class="str">"Sangat Baik\n"</span>);
+        <span class="kw">break</span>;
+    <span class="kw">case</span> <span class="str">'B'</span>:
+        <span class="fn">printf</span>(<span class="str">"Baik\n"</span>);
+        <span class="kw">break</span>;
+    <span class="kw">default</span>:
+        <span class="fn">printf</span>(<span class="str">"Perlu Belajar Lagi\n"</span>);
+}</pre>
+      <div class="callout"><b>Ingat <code>break</code>:</b> Tanpa <code>break</code>, eksekusi akan "jatuh" (fall-through) ke <code>case</code> berikutnya meskipun tidak cocok. <code>default</code> dijalankan jika tidak ada <code>case</code> yang cocok.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 18 — PERULANGAN (LOOP)
+       ===================================================== -->
+  <section class="sheet" id="sheet-perulangan" data-nav="Perulangan (Loop)" data-section="Bagian 3 &middot; If-Else, Loop &amp; Fungsi">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Materi 11</p>
+        <h2 class="sheet__title">Perulangan: for, while, do-while</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 25 menit</div>
+    </header>
+    <div class="sheet__body">
+      <p>Perulangan (loop) digunakan untuk menjalankan sekumpulan statement berulang kali selama suatu kondisi masih terpenuhi.</p>
+
+      <h3>for — Jumlah Perulangan Diketahui</h3>
+      <div class="diagram">
+        <div class="diagram__bar"><span class="diagram__dot"></span><span class="diagram__dot"></span><span class="diagram__dot"></span>&nbsp; loop.c</div>
+        <div class="diagram__row">
+          <div class="diagram__code"><span class="kw">for</span> (i = 1; i &lt;= 5; i++) {</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>① Inisialisasi ; Kondisi ; Increment</b>Dipisah titik koma: nilai awal, syarat lanjut, dan perubahan setelah setiap iterasi.</div>
+        </div>
+        <div class="diagram__row">
+          <div class="diagram__code">&nbsp;&nbsp;<span class="fn">printf</span>(<span class="str">"%d\n"</span>, i);</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>② Isi Loop</b>Dijalankan setiap iterasi selama kondisi masih benar.</div>
+        </div>
+        <div class="diagram__row">
+          <div class="diagram__code">}</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>③ Penutup</b>Setelah kondisi bernilai salah, loop berhenti dan lanjut ke statement sesudahnya.</div>
+        </div>
+      </div>
+
+      <h3>while &amp; do-while</h3>
+      <table class="tech">
+        <thead><tr><th>Bentuk</th><th>Sintaks</th><th>Ciri Khas</th></tr></thead>
+        <tbody>
+          <tr><td><code>while</code></td><td><code>while(kondisi) { ... }</code></td><td>Kondisi dicek <b>sebelum</b> isi loop dijalankan — mungkin 0 kali dijalankan.</td></tr>
+          <tr><td><code>do-while</code></td><td><code>do { ... } while(kondisi);</code></td><td>Isi loop dijalankan <b>dulu</b>, kondisi dicek sesudahnya — minimal 1 kali dijalankan.</td></tr>
+        </tbody>
+      </table>
+
+<pre class="code"><span class="kw">int</span> i = 1;
+<span class="kw">while</span> (i &lt;= 3) {
+    <span class="fn">printf</span>(<span class="str">"%d\n"</span>, i);
+    i++;
+}</pre>
+
+      <h3><code>break</code> &amp; <code>continue</code></h3>
+      <ul>
+        <li><code>break</code> — menghentikan loop sepenuhnya, lanjut ke statement setelah loop.</li>
+        <li><code>continue</code> — melewati sisa isi loop pada iterasi saat ini, langsung ke iterasi berikutnya.</li>
+      </ul>
+<pre class="code"><span class="kw">for</span> (i = 1; i &lt;= 5; i++) {
+    <span class="kw">if</span> (i == 3) <span class="kw">continue</span>; <span class="cm">// lewati angka 3</span>
+    <span class="kw">if</span> (i == 5) <span class="kw">break</span>;    <span class="cm">// berhenti sebelum 5</span>
+    <span class="fn">printf</span>(<span class="str">"%d\n"</span>, i);
+}</pre>
+      <div class="callout"><b>Hasil contoh di atas:</b> <code>1, 2, 4</code> — angka 3 dilewati oleh <code>continue</code>, dan loop berhenti total sebelum mencetak 5 karena <code>break</code>.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 19 — FUNGSI
+       ===================================================== -->
+  <section class="sheet" id="sheet-fungsi" data-nav="Fungsi" data-section="Bagian 3 &middot; If-Else, Loop &amp; Fungsi">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Materi 12</p>
+        <h2 class="sheet__title">Fungsi</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 20 menit</div>
+    </header>
+    <div class="sheet__body">
+      <p><b>Fungsi</b> adalah blok kode bernama yang menjalankan tugas tertentu dan dapat dipanggil berulang kali dari berbagai tempat, sehingga kode tidak perlu ditulis ulang. Bahkan <code>main()</code> yang sudah dipelajari sejak Bagian 1 adalah sebuah fungsi.</p>
+
+      <h3>Anatomi Fungsi</h3>
+      <div class="diagram">
+        <div class="diagram__bar"><span class="diagram__dot"></span><span class="diagram__dot"></span><span class="diagram__dot"></span>&nbsp; fungsi.c</div>
+        <div class="diagram__row">
+          <div class="diagram__code"><span class="kw">int</span> <span class="fn">tambah</span>(<span class="kw">int</span> a, <span class="kw">int</span> b) {</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>① Tipe Kembali, Nama, Parameter</b><code>int</code> = tipe data yang dikembalikan; <code>tambah</code> = nama fungsi; <code>(int a, int b)</code> = parameter/input fungsi.</div>
+        </div>
+        <div class="diagram__row">
+          <div class="diagram__code">&nbsp;&nbsp;<span class="kw">int</span> hasil = a + b;</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>② Variabel Lokal</b><code>hasil</code> hanya "hidup" dan bisa dipakai di dalam fungsi <code>tambah</code> saja — begitu fungsinya selesai dijalankan, variabel ini otomatis hilang. Area tempat sebuah variabel bisa diakses ini disebut <i>scope</i>.</div>
+        </div>
+        <div class="diagram__row">
+          <div class="diagram__code">&nbsp;&nbsp;<span class="kw">return</span> hasil;</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>③ Return Value</b>Mengirim nilai balik ke pemanggil fungsi. Tipe nilainya harus sesuai dengan tipe kembali di ①.</div>
+        </div>
+        <div class="diagram__row">
+          <div class="diagram__code">}</div>
+          <div class="diagram__connector"></div>
+          <div class="diagram__note"><b>④ Penutup Fungsi</b>Menandai akhir tubuh fungsi.</div>
+        </div>
+      </div>
+
+      <h3>Memanggil Fungsi dari main()</h3>
+<pre class="code"><span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">int</span> <span class="fn">tambah</span>(<span class="kw">int</span> a, <span class="kw">int</span> b) {
+    <span class="kw">return</span> a + b;
+}
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> hasil = <span class="fn">tambah</span>(3, 4);
+    <span class="fn">printf</span>(<span class="str">"Hasil: %d\n"</span>, hasil);
+    <span class="kw">return</span> 0;
+}</pre>
+
+      <h3>Fungsi <code>void</code> &amp; Scope Variabel</h3>
+      <ul>
+        <li>Fungsi bertipe kembali <code>void</code> tidak mengembalikan nilai apa pun — cukup melakukan aksi (misalnya mencetak sesuatu), tanpa <code>return nilai;</code>.</li>
+        <li><b>Variabel lokal</b> — dideklarasikan di dalam sebuah fungsi, hanya bisa dipakai di dalam fungsi itu saja, dan otomatis hilang setelah fungsinya selesai dijalankan. Ibarat catatan di buku pribadi, hanya pemiliknya yang bisa membaca.</li>
+        <li><b>Variabel global</b> — dideklarasikan di luar semua fungsi (biasanya di bagian atas file), sehingga bisa dipakai dan diubah oleh fungsi mana pun dalam file tersebut. Ibarat papan pengumuman yang bisa dibaca dan ditulisi semua orang.</li>
+      </ul>
+<pre class="code"><span class="kw">void</span> <span class="fn">sapa</span>(<span class="kw">char</span> nama[]) {
+    <span class="fn">printf</span>(<span class="str">"Halo, %s!\n"</span>, nama);
+}</pre>
+      <div class="callout"><b>Ingat:</b> Compiler C membaca kode dari atas ke bawah, jadi sebuah fungsi harus sudah "dikenalkan" sebelum dipanggil. Kalau fungsi ditulis lengkap <i>setelah</i> <code>main()</code>, kita perlu menuliskan <b>prototipe fungsi</b> terlebih dahulu di atas <code>main()</code> — cukup baris judulnya saja tanpa isi, misalnya <code>int tambah(int a, int b);</code> — sebagai "pemberitahuan awal" bahwa fungsi itu akan didefinisikan lengkap di bawah nanti.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 20 — LATIHAN SOAL BAGIAN 3
+       ===================================================== -->
+  <section class="sheet" id="sheet-latihan-3" data-nav="Latihan Soal (Bagian 3)" data-section="Bagian 3 &middot; If-Else, Loop &amp; Fungsi">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Evaluasi &middot; Bagian 3</p>
+        <h2 class="sheet__title">Latihan Soal</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 15 menit</div>
+    </header>
+    <div class="sheet__body">
+
+      <h3>Bagian A &middot; Pilihan Ganda</h3>
+      <p class="dim" style="font-size:13.5px;">Klik salah satu opsi untuk melihat apakah jawabanmu benar.</p>
+      <div id="quizContainer3"></div>
+      <div id="quizScore3"></div>
+
+      <h3>Bagian B &middot; Praktik &amp; Analisis</h3>
+
+      <div class="practice-task">
+        <div class="practice-task__title">Soal 1 — Tebak Output</div>
+        <p>Apa yang akan ditampilkan oleh program berikut di layar?</p>
+<pre class="code"><span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> i;
+    <span class="kw">for</span> (i = 1; i &lt;= 5; i++) {
+        <span class="kw">if</span> (i % 2 == 0) <span class="kw">continue</span>;
+        <span class="fn">printf</span>(<span class="str">"%d "</span>, i);
+    }
+    <span class="kw">return</span> 0;
+}</pre>
+        <div class="stamp-wrap">
+          <button class="stamp-btn" data-target="ans3-1">Lihat Kunci Jawaban</button>
+          <div class="stamp-answer" id="ans3-1">
+            <span class="stamp-answer__label">Kunci Jawaban</span>
+            <p><code>1 3 5</code></p>
+            <p class="dim" style="color:inherit;">Ketika <code>i</code> genap (2 dan 4), <code>continue</code> melewati <code>printf</code> untuk iterasi itu, sehingga hanya angka ganjil yang tercetak.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="practice-task">
+        <div class="practice-task__title">Soal 2 — Temukan &amp; Perbaiki Kesalahan</div>
+        <p>Kode berikut mengandung beberapa kesalahan. Temukan semuanya sebelum melihat kunci jawaban.</p>
+<pre class="code"><span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    int nilai = 75
+    if (nilai >= 60)
+        printf("Lulus\n");
+    else
+        printf("Tidak Lulus\n")
+    return 0;
+}</pre>
+        <div class="stamp-wrap">
+          <button class="stamp-btn" data-target="ans3-2">Lihat Kunci Jawaban</button>
+          <div class="stamp-answer" id="ans3-2">
+            <span class="stamp-answer__label">Kunci Jawaban</span>
+            <p>1. Baris <code>int nilai = 75</code> tidak diakhiri titik koma.</p>
+            <p>2. Baris <code>printf("Tidak Lulus\n")</code> tidak diakhiri titik koma.</p>
+            <p class="dim" style="color:inherit;">Kondisi if-else di atas sebenarnya sudah benar secara logika — kurung kurawal boleh dihilangkan bila blok hanya berisi satu statement, seperti pada contoh ini.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="practice-task">
+        <div class="practice-task__title">Soal 3 — Menulis Program</div>
+        <p>Buat fungsi <code>int isGenap(int n)</code> yang mengembalikan <code>1</code> jika <code>n</code> genap dan <code>0</code> jika ganjil, lalu panggil fungsi tersebut dari <code>main()</code> untuk mengecek angka <code>10</code>.</p>
+        <div class="stamp-wrap">
+          <button class="stamp-btn" data-target="ans3-3">Lihat Contoh Jawaban</button>
+          <div class="stamp-answer" id="ans3-3">
+            <span class="stamp-answer__label">Contoh Jawaban</span>
+<pre class="code" style="margin:8px 0 0; border:none; background:none; padding:0; color:inherit;"><span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">int</span> <span class="fn">isGenap</span>(<span class="kw">int</span> n) {
+    <span class="kw">if</span> (n % 2 == 0) {
+        <span class="kw">return</span> 1;
+    } <span class="kw">else</span> {
+        <span class="kw">return</span> 0;
+    }
+}
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> angka = 10;
+    <span class="kw">if</span> (<span class="fn">isGenap</span>(angka)) {
+        <span class="fn">printf</span>(<span class="str">"%d adalah genap\n"</span>, angka);
+    } <span class="kw">else</span> {
+        <span class="fn">printf</span>(<span class="str">"%d adalah ganjil\n"</span>, angka);
+    }
+    <span class="kw">return</span> 0;
+}</pre>
+            <p class="dim" style="color:inherit;">Jawaban siswa boleh berbeda selama fungsi mengembalikan nilai yang benar dan dipanggil dengan argumen yang sesuai.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 21 — RANGKUMAN BAGIAN 3
+       ===================================================== -->
+  <section class="sheet" id="sheet-penutup-3" data-nav="Rangkuman Bagian 3" data-section="Bagian 3 &middot; If-Else, Loop &amp; Fungsi">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Penutup Bagian 3</p>
+        <h2 class="sheet__title">Rangkuman</h2>
+      </div>
+      <div class="sheet__stamp"><b>Sheet</b> Akhir Bagian 3</div>
+    </header>
+    <div class="sheet__body">
+      <ul>
+        <li>Percabangan (<code>if</code>, <code>else if</code>, <code>else</code>, <code>switch-case</code>) memungkinkan program mengambil keputusan berdasarkan kondisi.</li>
+        <li>Perulangan (<code>for</code>, <code>while</code>, <code>do-while</code>) menjalankan kode berulang, dikendalikan dengan <code>break</code> dan <code>continue</code>.</li>
+        <li>Fungsi membungkus kode menjadi blok bernama yang bisa dipanggil ulang, dengan parameter, nilai kembali, dan scope variabel lokal/global.</li>
+      </ul>
+      <div class="callout"><b>Selanjutnya — Bagian 4:</b> Mini Project. Saatnya menggabungkan seluruh materi Bagian 1–3 (variabel, tipe data, operator, percabangan, perulangan, fungsi) menjadi satu program utuh.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 22 — MINI PROJECT: AGENDA & DESKRIPSI
+       ===================================================== -->
+  <section class="sheet" id="sheet-project-agenda" data-nav="Mini Project: Deskripsi" data-section="Bagian 4 &middot; Mini Project">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Rencana Sesi &middot; Bagian 4</p>
+        <h2 class="sheet__title">Mini Project: Penilaian Akhir Mahasiswa</h2>
+      </div>
+      <div class="sheet__stamp"><b>Total</b> 60&ndash;90 menit</div>
+    </header>
+    <div class="sheet__body">
+      <h3>Tentang Mini Project Ini</h3>
+      <p>Mini project adalah kesempatan untuk merangkai <b>seluruh</b> materi yang sudah dipelajari — variabel, tipe data, operator, percabangan, perulangan, dan fungsi — menjadi satu program C yang utuh dan bermanfaat, bukan lagi contoh terpisah per topik.</p>
+
+      <h3>Tujuan Pembelajaran</h3>
+      <ul>
+        <li>Merancang program dari spesifikasi/studi kasus tertulis, bukan hanya mengikuti contoh.</li>
+        <li>Mengombinasikan variabel &amp; tipe data, operator aritmatika, percabangan, perulangan, dan fungsi dalam satu alur program.</li>
+        <li>Memecah masalah menjadi fungsi-fungsi kecil yang masing-masing punya tanggung jawab jelas.</li>
+        <li>Menguji program dengan beberapa data berbeda dan memverifikasi hasilnya sesuai spesifikasi.</li>
+      </ul>
+
+      <h3>Alur Pengerjaan</h3>
+      <div class="ruler">
+        <div class="ruler__row"><span class="ruler__time">00:00</span><span class="ruler__dur">10 menit</span><span class="ruler__desc">Pembacaan studi kasus &amp; spesifikasi program.</span></div>
+        <div class="ruler__row"><span class="ruler__time">00:10</span><span class="ruler__dur">10 menit</span><span class="ruler__desc">Diskusi kerangka program &amp; pembagian fungsi.</span></div>
+        <div class="ruler__row"><span class="ruler__time">00:20</span><span class="ruler__dur">35&ndash;60 menit</span><span class="ruler__desc">Praktik mandiri: menulis &amp; menguji program.</span></div>
+        <div class="ruler__row"><span class="ruler__time">00:55</span><span class="ruler__dur">15 menit</span><span class="ruler__desc">Bandingkan dengan contoh solusi &amp; nilai mandiri (checklist).</span></div>
+      </div>
+
+      <div class="callout"><b>Cara pakai bagian ini:</b> Baca spesifikasi di sheet berikutnya, coba tulis programnya sendiri dulu menggunakan kerangka yang disediakan, baru buka "Contoh Solusi" untuk membandingkan. Menulis sendiri terlebih dahulu jauh lebih efektif daripada langsung membaca jawaban.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 23 — MINI PROJECT: SPESIFIKASI
+       ===================================================== -->
+  <section class="sheet" id="sheet-project-spesifikasi" data-nav="Mini Project: Spesifikasi" data-section="Bagian 4 &middot; Mini Project">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Studi Kasus</p>
+        <h2 class="sheet__title">Spesifikasi Program</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 10 menit</div>
+    </header>
+    <div class="sheet__body">
+      <h3>Studi Kasus</h3>
+      <p>Buat program C untuk menghitung <b>nilai akhir</b> dan <b>predikat kelulusan</b> sejumlah mahasiswa, berdasarkan tiga komponen nilai: <b>Tugas</b>, <b>UTS</b>, dan <b>UAS</b>.</p>
+
+      <h3>Ketentuan Bobot Nilai</h3>
+      <table class="tech">
+        <thead><tr><th>Komponen</th><th>Bobot</th></tr></thead>
+        <tbody>
+          <tr><td>Tugas</td><td>20%</td></tr>
+          <tr><td>UTS</td><td>30%</td></tr>
+          <tr><td>UAS</td><td>50%</td></tr>
+        </tbody>
+      </table>
+      <p><code>Nilai Akhir = (Tugas &times; 0.2) + (UTS &times; 0.3) + (UAS &times; 0.5)</code></p>
+
+      <h3>Ketentuan Predikat</h3>
+      <table class="tech">
+        <thead><tr><th>Nilai Akhir</th><th>Predikat</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>&ge; 85</td><td>A</td><td>Lulus</td></tr>
+          <tr><td>70 &ndash; 84.9</td><td>B</td><td>Lulus</td></tr>
+          <tr><td>60 &ndash; 69.9</td><td>C</td><td>Lulus</td></tr>
+          <tr><td>50 &ndash; 59.9</td><td>D</td><td>Tidak Lulus</td></tr>
+          <tr><td>&lt; 50</td><td>E</td><td>Tidak Lulus</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Ketentuan Program</h3>
+      <ul>
+        <li>Program meminta input <b>jumlah mahasiswa</b> yang akan dinilai (gunakan perulangan untuk mengulang proses input &amp; cetak sebanyak jumlah tersebut).</li>
+        <li>Untuk setiap mahasiswa, input nilai <b>Tugas</b>, <b>UTS</b>, dan <b>UAS</b> (tipe data <code>float</code>).</li>
+        <li>Buat fungsi <code>float hitungNilaiAkhir(float tugas, float uts, float uas)</code> yang mengembalikan nilai akhir sesuai bobot di atas.</li>
+        <li>Buat fungsi <code>char tentukanPredikat(float nilaiAkhir)</code> yang mengembalikan karakter predikat (<code>'A'</code>&ndash;<code>'E'</code>) menggunakan <code>if-else</code>.</li>
+        <li>Cetak laporan setiap mahasiswa: nilai akhir dan predikat/status kelulusan.</li>
+      </ul>
+
+      <h3>Contoh Format Output</h3>
+<pre class="code">Masukkan jumlah mahasiswa: 2
+
+--- Mahasiswa 1 ---
+Tugas: 80  UTS: 75  UAS: 90
+Nilai Akhir: 82.50
+Predikat   : B (Lulus)
+
+--- Mahasiswa 2 ---
+Tugas: 60  UTS: 50  UAS: 40
+Nilai Akhir: 47.00
+Predikat   : E (Tidak Lulus)</pre>
+
+      <div class="callout"><b>Catatan:</b> Format angka desimal dan tata letak boleh sedikit berbeda — yang terpenting logika perhitungan nilai akhir dan penentuan predikat sudah benar sesuai ketentuan di atas.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 24 — MINI PROJECT: KERANGKA PROGRAM
+       ===================================================== -->
+  <section class="sheet" id="sheet-project-kerangka" data-nav="Mini Project: Kerangka" data-section="Bagian 4 &middot; Mini Project">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Panduan Pengerjaan</p>
+        <h2 class="sheet__title">Kerangka Program</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 10 menit</div>
+    </header>
+    <div class="sheet__body">
+      <p>Pecah program menjadi langkah-langkah kecil berikut sebelum mulai menulis kode:</p>
+      <div class="pipeline">
+        <div class="pipeline__step">
+          <div class="pipeline__num">01</div>
+          <div class="pipeline__name">Input Jumlah</div>
+          <div class="pipeline__file">scanf jumlah mahasiswa</div>
+        </div>
+        <div class="pipeline__arrow">&rarr;</div>
+        <div class="pipeline__step">
+          <div class="pipeline__num">02</div>
+          <div class="pipeline__name">Loop Mahasiswa</div>
+          <div class="pipeline__file">for (i = 0; i &lt; n; i++)</div>
+        </div>
+        <div class="pipeline__arrow">&rarr;</div>
+        <div class="pipeline__step">
+          <div class="pipeline__num">03</div>
+          <div class="pipeline__name">Hitung Nilai</div>
+          <div class="pipeline__file">hitungNilaiAkhir()</div>
+        </div>
+        <div class="pipeline__arrow">&rarr;</div>
+        <div class="pipeline__step">
+          <div class="pipeline__num">04</div>
+          <div class="pipeline__name">Tentukan Predikat</div>
+          <div class="pipeline__file">tentukanPredikat()</div>
+        </div>
+        <div class="pipeline__arrow">&rarr;</div>
+        <div class="pipeline__step">
+          <div class="pipeline__num">05</div>
+          <div class="pipeline__name">Cetak Laporan</div>
+          <div class="pipeline__file">printf per mahasiswa</div>
+        </div>
+      </div>
+
+      <h3>Kerangka Kode (Lengkapi Sendiri)</h3>
+      <p class="dim" style="font-size:13.5px;">Bagian bertanda <code>// TODO</code> perlu kamu lengkapi. Coba selesaikan dulu sebelum melihat contoh solusi di sheet berikutnya.</p>
+<pre class="code"><span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="cm">// TODO: buat prototipe/definisi fungsi hitungNilaiAkhir</span>
+<span class="cm">// TODO: buat prototipe/definisi fungsi tentukanPredikat</span>
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> jumlah;
+    <span class="fn">printf</span>(<span class="str">"Masukkan jumlah mahasiswa: "</span>);
+    <span class="fn">scanf</span>(<span class="str">"%d"</span>, &amp;jumlah);
+
+    <span class="kw">for</span> (<span class="kw">int</span> i = 1; i &lt;= jumlah; i++) {
+        <span class="kw">float</span> tugas, uts, uas;
+        <span class="cm">// TODO: input tugas, uts, uas dengan scanf</span>
+
+        <span class="kw">float</span> nilaiAkhir; <span class="cm">// TODO: panggil hitungNilaiAkhir(...)</span>
+        <span class="kw">char</span> predikat;    <span class="cm">// TODO: panggil tentukanPredikat(...)</span>
+
+        <span class="cm">// TODO: cetak laporan mahasiswa ke-i</span>
+    }
+    <span class="kw">return</span> 0;
+}</pre>
+
+      <h3>Tips</h3>
+      <ul>
+        <li>Tulis dulu fungsi <code>hitungNilaiAkhir</code> dan <code>tentukanPredikat</code> secara terpisah, uji dengan beberapa nilai manual sebelum menyambungkannya ke <code>main()</code>.</li>
+        <li>Gunakan tanda kurung pada rumus nilai akhir agar urutan pengerjaan (precedence) operator sesuai keinginan.</li>
+        <li><code>tentukanPredikat</code> cukup memakai rangkaian <code>if / else if / else</code> yang mengembalikan karakter (<code>return 'A';</code> dst).</li>
+      </ul>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 25 — MINI PROJECT: CONTOH SOLUSI
+       ===================================================== -->
+  <section class="sheet" id="sheet-project-solusi" data-nav="Mini Project: Contoh Solusi" data-section="Bagian 4 &middot; Mini Project">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Referensi</p>
+        <h2 class="sheet__title">Contoh Solusi Lengkap</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 10 menit</div>
+    </header>
+    <div class="sheet__body">
+      <p>Sudah mencoba menulis programnya sendiri? Klik tombol di bawah untuk membandingkan dengan salah satu kemungkinan solusi.</p>
+      <div class="stamp-wrap">
+        <button class="stamp-btn" data-target="ans-project">Lihat Contoh Solusi</button>
+        <div class="stamp-answer" id="ans-project">
+          <span class="stamp-answer__label">Contoh Solusi</span>
+<pre class="code" style="margin:8px 0 0; border:none; background:none; padding:0; color:inherit;"><span class="kw">#include</span> &lt;stdio.h&gt;
+
+<span class="kw">float</span> <span class="fn">hitungNilaiAkhir</span>(<span class="kw">float</span> tugas, <span class="kw">float</span> uts, <span class="kw">float</span> uas) {
+    <span class="kw">return</span> (tugas * <span class="str">0.2</span>) + (uts * <span class="str">0.3</span>) + (uas * <span class="str">0.5</span>);
+}
+
+<span class="kw">char</span> <span class="fn">tentukanPredikat</span>(<span class="kw">float</span> nilaiAkhir) {
+    <span class="kw">if</span> (nilaiAkhir &gt;= 85) {
+        <span class="kw">return</span> <span class="str">'A'</span>;
+    } <span class="kw">else if</span> (nilaiAkhir &gt;= 70) {
+        <span class="kw">return</span> <span class="str">'B'</span>;
+    } <span class="kw">else if</span> (nilaiAkhir &gt;= 60) {
+        <span class="kw">return</span> <span class="str">'C'</span>;
+    } <span class="kw">else if</span> (nilaiAkhir &gt;= 50) {
+        <span class="kw">return</span> <span class="str">'D'</span>;
+    } <span class="kw">else</span> {
+        <span class="kw">return</span> <span class="str">'E'</span>;
+    }
+}
+
+<span class="kw">int</span> <span class="fn">main</span>() {
+    <span class="kw">int</span> jumlah;
+    <span class="fn">printf</span>(<span class="str">"Masukkan jumlah mahasiswa: "</span>);
+    <span class="fn">scanf</span>(<span class="str">"%d"</span>, &amp;jumlah);
+
+    <span class="kw">for</span> (<span class="kw">int</span> i = 1; i &lt;= jumlah; i++) {
+        <span class="kw">float</span> tugas, uts, uas;
+        <span class="fn">printf</span>(<span class="str">"\n--- Mahasiswa %d ---\n"</span>, i);
+        <span class="fn">printf</span>(<span class="str">"Tugas: "</span>); <span class="fn">scanf</span>(<span class="str">"%f"</span>, &amp;tugas);
+        <span class="fn">printf</span>(<span class="str">"UTS  : "</span>); <span class="fn">scanf</span>(<span class="str">"%f"</span>, &amp;uts);
+        <span class="fn">printf</span>(<span class="str">"UAS  : "</span>); <span class="fn">scanf</span>(<span class="str">"%f"</span>, &amp;uas);
+
+        <span class="kw">float</span> nilaiAkhir = <span class="fn">hitungNilaiAkhir</span>(tugas, uts, uas);
+        <span class="kw">char</span> predikat = <span class="fn">tentukanPredikat</span>(nilaiAkhir);
+        <span class="kw">int</span> lulus = (predikat != <span class="str">'D'</span> &amp;&amp; predikat != <span class="str">'E'</span>);
+
+        <span class="fn">printf</span>(<span class="str">"Nilai Akhir: %.2f\n"</span>, nilaiAkhir);
+        <span class="fn">printf</span>(<span class="str">"Predikat   : %c (%s)\n"</span>, predikat, lulus ? <span class="str">"Lulus"</span> : <span class="str">"Tidak Lulus"</span>);
+    }
+    <span class="kw">return</span> 0;
+}</pre>
+          <p class="dim" style="color:inherit;">Solusi siswa boleh berbeda struktur (misalnya predikat dikembalikan sebagai string, atau status kelulusan dihitung di dalam <code>tentukanPredikat</code>) selama logika perhitungan &amp; ambang batasnya sesuai spesifikasi.</p>
+        </div>
+      </div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 26 — MINI PROJECT: CHECKLIST PENILAIAN
+       ===================================================== -->
+  <section class="sheet" id="sheet-project-rubrik" data-nav="Mini Project: Checklist" data-section="Bagian 4 &middot; Mini Project">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Evaluasi Mandiri</p>
+        <h2 class="sheet__title">Checklist Penilaian</h2>
+      </div>
+      <div class="sheet__stamp"><b>Estimasi</b> 5 menit</div>
+    </header>
+    <div class="sheet__body">
+      <p>Gunakan daftar berikut untuk menilai program yang sudah kamu tulis sendiri:</p>
+      <table class="tech">
+        <thead><tr><th>Kriteria</th><th>Bobot</th></tr></thead>
+        <tbody>
+          <tr><td>Variabel &amp; tipe data digunakan dengan tepat (<code>int</code> untuk jumlah/index, <code>float</code> untuk nilai)</td><td>15%</td></tr>
+          <tr><td>Rumus nilai akhir sesuai bobot (Tugas 20%, UTS 30%, UAS 50%)</td><td>20%</td></tr>
+          <tr><td>Percabangan menentukan predikat A&ndash;E sesuai ambang batas yang benar</td><td>25%</td></tr>
+          <tr><td>Perulangan mengulang proses sebanyak jumlah mahasiswa yang diinput</td><td>15%</td></tr>
+          <tr><td>Minimal 2 fungsi custom digunakan (bukan hanya kode di dalam <code>main()</code>)</td><td>15%</td></tr>
+          <tr><td>Output rapi, mudah dibaca, dan sesuai format yang diminta</td><td>10%</td></tr>
+        </tbody>
+      </table>
+      <div class="callout"><b>Selamat!</b> Jika seluruh kriteria di atas terpenuhi, kamu sudah berhasil menggabungkan semua konsep dasar bahasa C — variabel, tipe data, operator, percabangan, perulangan, dan fungsi — ke dalam satu program nyata.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next">Selanjutnya &rarr;</button></div>
+  </section>
+
+  <!-- =====================================================
+       SHEET 27 — PENUTUP KESELURUHAN
+       ===================================================== -->
+  <section class="sheet" id="sheet-penutup" data-nav="Rangkuman &amp; Penutup">
+    <header class="sheet__header">
+      <div>
+        <p class="sheet__label">Penutup</p>
+        <h2 class="sheet__title">Rangkuman Keseluruhan</h2>
+      </div>
+      <div class="sheet__stamp"><b>Sheet</b> Terakhir</div>
+    </header>
+    <div class="sheet__body">
+      <h3>Bagian 1 — Introduction to C &amp; Struktur Program</h3>
+      <ul>
+        <li>Bahasa C diciptakan Dennis Ritchie (1972–1973) di Bell Labs, menjadi fondasi banyak bahasa modern.</li>
+        <li>Program C melewati 4 tahap: preprocessing → compiling → assembling → linking.</li>
+        <li>Struktur wajib: <code>#include</code> (sesuai kebutuhan), <code>int main() { ... }</code>, statement diakhiri <code>;</code>, dan <code>return</code>.</li>
+      </ul>
+      <h3>Bagian 2 — Variabel, Tipe Data &amp; Operator</h3>
+      <ul>
+        <li>Variabel adalah tempat penyimpanan data bernama, harus dideklarasikan dengan tipe sebelum dipakai.</li>
+        <li>Tipe data dasar: <code>int</code>, <code>float</code>, <code>double</code>, <code>char</code>, <code>void</code>, masing-masing punya ukuran &amp; format specifier sendiri.</li>
+        <li>Operator aritmatika, penugasan, relasional, logika, dan increment/decrement memiliki urutan pengerjaan (precedence) yang perlu diperhatikan.</li>
+      </ul>
+      <h3>Bagian 3 — If-Else, Loop &amp; Fungsi</h3>
+      <ul>
+        <li>Percabangan (<code>if</code>, <code>else if</code>, <code>else</code>, <code>switch-case</code>) memungkinkan program mengambil keputusan berdasarkan kondisi.</li>
+        <li>Perulangan (<code>for</code>, <code>while</code>, <code>do-while</code>) menjalankan kode berulang, dikendalikan dengan <code>break</code> dan <code>continue</code>.</li>
+        <li>Fungsi membungkus kode menjadi blok bernama yang bisa dipanggil ulang, dengan parameter, nilai kembali, dan scope variabel lokal/global.</li>
+      </ul>
+      <h3>Bagian 4 — Mini Project</h3>
+      <ul>
+        <li>Studi kasus penilaian akhir mahasiswa menggabungkan variabel, tipe data, operator, percabangan, perulangan, dan fungsi dalam satu program utuh.</li>
+        <li>Memecah program menjadi fungsi-fungsi kecil (<code>hitungNilaiAkhir</code>, <code>tentukanPredikat</code>) membuat kode lebih mudah dibaca, diuji, dan dirawat.</li>
+      </ul>
+      <div class="callout"><b>Materi berikutnya:</b> Sheet baru dapat ditambahkan di sini untuk topik lanjutan (misalnya Array, String, Pointer). Beri atribut <code>data-section</code> yang sama untuk menambah sheet ke bagian yang sudah ada, atau nilai baru untuk membuat bagian baru — daftar isi &amp; pengelompokannya otomatis mengikuti.</div>
+    </div>
+    <div class="sheet__nav"><button class="nav-prev">&larr; Sebelumnya</button><button class="nav-next" disabled>Selesai</button></div>
+  </section>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     HOW TO ADD A NEW MATERIAL SECTION LATER
+     ---------------------------------------------------------
+     1. Copy an existing <section class="sheet" id="sheet-xxx"
+        data-nav="Nama Materi Baru"> ... </section> block.
+     2. Give it a unique id, and set data-nav to the title that
+        should appear in the sidebar.
+     3. Paste it anywhere inside <main id="main">...</main>,
+        in the order you want it presented.
+     That's it — the sidebar navigation, sheet numbering, and
+     progress bar below are generated automatically from
+     whatever ".sheet" sections exist in the DOM.
+     ========================================================= */
+
+  const sheets = Array.from(document.querySelectorAll('.sheet'));
+  const toc = document.getElementById('toc');
+  const sheetCountMeta = document.getElementById('sheetCountMeta');
+  sheetCountMeta.textContent = sheets.length;
+
+  let lastSection = null;
+  let currentGroupInner = null;
+  sheets.forEach((sheet, i) => {
+    const section = sheet.dataset.section;
+    if(section && section !== lastSection){
+      const header = document.createElement('button');
+      header.type = 'button';
+      header.className = 'toc__section';
+      header.setAttribute('aria-expanded', 'true');
+      header.innerHTML = '<span>' + section + '</span><span class="toc__section-arrow">&#9662;</span>';
+
+      const group = document.createElement('div');
+      group.className = 'toc__group';
+      const inner = document.createElement('div');
+      inner.className = 'toc__group-inner';
+      group.appendChild(inner);
+
+      header.addEventListener('click', () => {
+        const collapsed = group.classList.toggle('is-collapsed');
+        header.setAttribute('aria-expanded', String(!collapsed));
+      });
+
+      toc.appendChild(header);
+      toc.appendChild(group);
+      currentGroupInner = inner;
+      lastSection = section;
+    } else if(!section){
+      currentGroupInner = null;
+    }
+
+    const btn = document.createElement('button');
+    btn.className = 'toc__item';
+    btn.dataset.target = sheet.id;
+    const num = String(i).padStart(2,'0');
+    btn.innerHTML = '<span class="toc__num">' + num + '</span><span>' + (sheet.dataset.nav || sheet.id) + '</span>';
+    btn.addEventListener('click', () => {
+      sheet.scrollIntoView({behavior:'smooth', block:'start'});
+      document.getElementById('sidebar').classList.remove('is-open');
+    });
+    (currentGroupInner || toc).appendChild(btn);
+  });
+
+  const tocItems = Array.from(toc.querySelectorAll('.toc__item'));
+
+  function expandGroupFor(btn){
+    const group = btn.closest('.toc__group');
+    if(group && group.classList.contains('is-collapsed')){
+      group.classList.remove('is-collapsed');
+      const header = group.previousElementSibling;
+      if(header && header.classList.contains('toc__section')) header.setAttribute('aria-expanded', 'true');
+    }
+  }
+
+  function setActive(id){
+    tocItems.forEach(b => {
+      const active = b.dataset.target === id;
+      b.classList.toggle('is-active', active);
+      if(active) expandGroupFor(b);
+    });
+  }
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if(e.isIntersecting){ setActive(e.target.id); }
+    });
+  }, {rootMargin:'-40% 0px -55% 0px', threshold:0});
+  sheets.forEach(s => io.observe(s));
+  if(sheets[0]) setActive(sheets[0].id);
+
+  // progress bar
+  const bar = document.getElementById('progressBar');
+  function updateProgress(){
+    const scrollTop = window.scrollY;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.width = (max > 0 ? (scrollTop / max) * 100 : 0) + '%';
+  }
+  document.addEventListener('scroll', updateProgress, {passive:true});
+  updateProgress();
+
+  // prev/next buttons per sheet
+  sheets.forEach((sheet, i) => {
+    const prevBtn = sheet.querySelector('.nav-prev');
+    const nextBtn = sheet.querySelector('.nav-next');
+    if(prevBtn){
+      if(i === 0) prevBtn.disabled = true;
+      prevBtn.addEventListener('click', () => {
+        if(sheets[i-1]) sheets[i-1].scrollIntoView({behavior:'smooth', block:'start'});
+      });
+    }
+    if(nextBtn && !nextBtn.disabled){
+      nextBtn.addEventListener('click', () => {
+        if(sheets[i+1]) sheets[i+1].scrollIntoView({behavior:'smooth', block:'start'});
+      });
+    }
+  });
+
+  // mobile sidebar toggle
+  const sidebarToggle = document.getElementById('sidebarToggle');
+  const sidebar = document.getElementById('sidebar');
+  sidebarToggle.addEventListener('click', () => {
+    const open = sidebar.classList.toggle('is-open');
+    sidebarToggle.setAttribute('aria-expanded', open);
+  });
+
+  /* =========================================================
+     QUIZ (Bagian A - Pilihan Ganda)
+     ========================================================= */
+  const quizData = [
+    {
+      q: "Bahasa C dikembangkan oleh siapa, dan di lembaga mana?",
+      options: [
+        "Dennis Ritchie, di Bell Labs",
+        "James Gosling, di Sun Microsystems",
+        "Guido van Rossum, di CWI",
+        "Bjarne Stroustrup, di AT&T"
+      ],
+      correct: 0
+    },
+    {
+      q: "Fungsi apa yang wajib ada di setiap program C sebagai titik masuk eksekusi?",
+      options: ["start()", "main()", "run()", "init()"],
+      correct: 1
+    },
+    {
+      q: "Header file mana yang perlu di-include agar fungsi printf() dan scanf() dapat digunakan?",
+      options: ["<stdlib.h>", "<string.h>", "<stdio.h>", "<math.h>"],
+      correct: 2
+    },
+    {
+      q: "Tanda apa yang wajib mengakhiri setiap statement dalam bahasa C?",
+      options: ["Titik (.)", "Titik koma (;)", "Koma (,)", "Titik dua (:)"],
+      correct: 1
+    },
+    {
+      q: "Manakah pernyataan yang paling tepat tentang sifat bahasa C?",
+      options: [
+        "C adalah bahasa yang diinterpretasi baris per baris seperti Python",
+        "C adalah bahasa compiled dan bertipe statis",
+        "C tidak memerlukan proses kompilasi sama sekali",
+        "C hanya bisa berjalan di sistem operasi UNIX"
+      ],
+      correct: 1
+    }
+  ];
+
+  const quizContainer = document.getElementById('quizContainer');
+  let answeredCount = 0;
+  let correctCount = 0;
+  const scoreEl = document.getElementById('quizScore');
+
+  function renderScore(){
+    scoreEl.textContent = 'Skor sementara: ' + correctCount + ' / ' + answeredCount + ' terjawab (' + quizData.length + ' soal total)';
+  }
+  renderScore();
+
+  quizData.forEach((item, qi) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'quiz-item';
+    wrap.innerHTML =
+      '<div class="quiz-item__q">SOAL ' + (qi+1) + ' / ' + quizData.length + '</div>' +
+      '<div class="quiz-item__text">' + item.q + '</div>' +
+      '<div class="quiz-opts"></div>' +
+      '<div class="quiz-item__fb"></div>';
+    const optsWrap = wrap.querySelector('.quiz-opts');
+    const fb = wrap.querySelector('.quiz-item__fb');
+
+    item.options.forEach((optText, oi) => {
+      const b = document.createElement('button');
+      b.className = 'quiz-opt';
+      b.type = 'button';
+      b.textContent = optText;
+      b.addEventListener('click', () => {
+        const already = optsWrap.dataset.answered;
+        if(already) return;
+        optsWrap.dataset.answered = "1";
+        answeredCount++;
+        const buttons = optsWrap.querySelectorAll('.quiz-opt');
+        buttons.forEach(bb => bb.disabled = true);
+        if(oi === item.correct){
+          b.classList.add('correct');
+          correctCount++;
+          fb.textContent = '✓ Benar.';
+          fb.style.color = 'var(--correct)';
+        } else {
+          b.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+          fb.textContent = '✗ Kurang tepat. Jawaban benar disorot hijau.';
+          fb.style.color = 'var(--wrong)';
+        }
+        renderScore();
+      });
+      optsWrap.appendChild(b);
+    });
+    quizContainer.appendChild(wrap);
+  });
+
+  /* =========================================================
+     QUIZ (Bagian A - Pilihan Ganda) — Bagian 2
+     ========================================================= */
+  const quizData2 = [
+    {
+      q: "Manakah nama variabel yang VALID dalam bahasa C?",
+      options: ["2skor", "nilai_ujian", "float", "harga barang"],
+      correct: 1
+    },
+    {
+      q: "Apa perbedaan utama antara deklarasi dan inisialisasi variabel?",
+      options: [
+        "Tidak ada perbedaan, keduanya sama persis",
+        "Deklarasi memberi tipe tanpa nilai; inisialisasi memberi tipe sekaligus nilai awal",
+        "Inisialisasi hanya berlaku untuk tipe char",
+        "Deklarasi hanya boleh dilakukan di dalam fungsi main()"
+      ],
+      correct: 1
+    },
+    {
+      q: "Format specifier apa yang tepat untuk mencetak variabel bertipe double dengan printf()?",
+      options: ["%d", "%c", "%lf", "%s"],
+      correct: 2
+    },
+    {
+      q: "Berapa hasil dari ekspresi 10 % 3 di C?",
+      options: ["3", "1", "3.33", "0"],
+      correct: 1
+    },
+    {
+      q: "Sesuai urutan pengerjaan (precedence) operator, apa hasil dari 2 + 3 * 4?",
+      options: ["20", "14", "24", "9"],
+      correct: 1
+    }
+  ];
+
+  const quizContainer2 = document.getElementById('quizContainer2');
+  let answeredCount2 = 0;
+  let correctCount2 = 0;
+  const scoreEl2 = document.getElementById('quizScore2');
+
+  function renderScore2(){
+    scoreEl2.textContent = 'Skor sementara: ' + correctCount2 + ' / ' + answeredCount2 + ' terjawab (' + quizData2.length + ' soal total)';
+  }
+  renderScore2();
+
+  quizData2.forEach((item, qi) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'quiz-item';
+    wrap.innerHTML =
+      '<div class="quiz-item__q">SOAL ' + (qi+1) + ' / ' + quizData2.length + '</div>' +
+      '<div class="quiz-item__text">' + item.q + '</div>' +
+      '<div class="quiz-opts"></div>' +
+      '<div class="quiz-item__fb"></div>';
+    const optsWrap = wrap.querySelector('.quiz-opts');
+    const fb = wrap.querySelector('.quiz-item__fb');
+
+    item.options.forEach((optText, oi) => {
+      const b = document.createElement('button');
+      b.className = 'quiz-opt';
+      b.type = 'button';
+      b.textContent = optText;
+      b.addEventListener('click', () => {
+        const already = optsWrap.dataset.answered;
+        if(already) return;
+        optsWrap.dataset.answered = "1";
+        answeredCount2++;
+        const buttons = optsWrap.querySelectorAll('.quiz-opt');
+        buttons.forEach(bb => bb.disabled = true);
+        if(oi === item.correct){
+          b.classList.add('correct');
+          correctCount2++;
+          fb.textContent = '✓ Benar.';
+          fb.style.color = 'var(--correct)';
+        } else {
+          b.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+          fb.textContent = '✗ Kurang tepat. Jawaban benar disorot hijau.';
+          fb.style.color = 'var(--wrong)';
+        }
+        renderScore2();
+      });
+      optsWrap.appendChild(b);
+    });
+    quizContainer2.appendChild(wrap);
+  });
+
+  /* =========================================================
+     QUIZ (Bagian A - Pilihan Ganda) — Bagian 3
+     ========================================================= */
+  const quizData3 = [
+    {
+      q: "Apa yang terjadi jika blok switch-case tidak diberi statement break?",
+      options: [
+        "Program akan error saat kompilasi",
+        "Eksekusi akan 'jatuh' (fall-through) ke case berikutnya",
+        "Hanya case pertama yang pernah dijalankan",
+        "default akan selalu dijalankan lebih dulu"
+      ],
+      correct: 1
+    },
+    {
+      q: "Apa perbedaan utama while dan do-while?",
+      options: [
+        "do-while tidak bisa memakai kondisi",
+        "while mengecek kondisi sebelum isi loop dijalankan, do-while sesudahnya",
+        "do-while hanya untuk perulangan tak terbatas",
+        "Tidak ada perbedaan, keduanya identik"
+      ],
+      correct: 1
+    },
+    {
+      q: "Statement apa yang menghentikan loop sepenuhnya dan lanjut ke kode setelah loop?",
+      options: ["continue", "return", "break", "switch"],
+      correct: 2
+    },
+    {
+      q: "Pada deklarasi fungsi 'int tambah(int a, int b)', apa arti 'int' pertama (sebelum nama fungsi)?",
+      options: [
+        "Tipe data parameter a",
+        "Tipe data nilai yang dikembalikan fungsi",
+        "Nama variabel global",
+        "Jumlah parameter fungsi"
+      ],
+      correct: 1
+    },
+    {
+      q: "Variabel yang dideklarasikan di dalam sebuah fungsi dan hanya bisa diakses di dalam fungsi tersebut disebut variabel apa?",
+      options: ["Variabel global", "Variabel statis", "Variabel lokal", "Variabel eksternal"],
+      correct: 2
+    }
+  ];
+
+  const quizContainer3 = document.getElementById('quizContainer3');
+  let answeredCount3 = 0;
+  let correctCount3 = 0;
+  const scoreEl3 = document.getElementById('quizScore3');
+
+  function renderScore3(){
+    scoreEl3.textContent = 'Skor sementara: ' + correctCount3 + ' / ' + answeredCount3 + ' terjawab (' + quizData3.length + ' soal total)';
+  }
+  renderScore3();
+
+  quizData3.forEach((item, qi) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'quiz-item';
+    wrap.innerHTML =
+      '<div class="quiz-item__q">SOAL ' + (qi+1) + ' / ' + quizData3.length + '</div>' +
+      '<div class="quiz-item__text">' + item.q + '</div>' +
+      '<div class="quiz-opts"></div>' +
+      '<div class="quiz-item__fb"></div>';
+    const optsWrap = wrap.querySelector('.quiz-opts');
+    const fb = wrap.querySelector('.quiz-item__fb');
+
+    item.options.forEach((optText, oi) => {
+      const b = document.createElement('button');
+      b.className = 'quiz-opt';
+      b.type = 'button';
+      b.textContent = optText;
+      b.addEventListener('click', () => {
+        const already = optsWrap.dataset.answered;
+        if(already) return;
+        optsWrap.dataset.answered = "1";
+        answeredCount3++;
+        const buttons = optsWrap.querySelectorAll('.quiz-opt');
+        buttons.forEach(bb => bb.disabled = true);
+        if(oi === item.correct){
+          b.classList.add('correct');
+          correctCount3++;
+          fb.textContent = '✓ Benar.';
+          fb.style.color = 'var(--correct)';
+        } else {
+          b.classList.add('wrong');
+          buttons[item.correct].classList.add('correct');
+          fb.textContent = '✗ Kurang tepat. Jawaban benar disorot hijau.';
+          fb.style.color = 'var(--wrong)';
+        }
+        renderScore3();
+      });
+      optsWrap.appendChild(b);
+    });
+    quizContainer3.appendChild(wrap);
+  });
+
+  /* =========================================================
+     STAMP-REVEAL ANSWERS (Bagian B)
+     ========================================================= */
+  document.querySelectorAll('.stamp-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.dataset.target);
+      const shown = target.classList.toggle('is-shown');
+      btn.textContent = shown ? 'Sembunyikan Jawaban' : 'Lihat Kunci Jawaban';
+    });
+  });
+
+})();
+</script>
+</body>
+</html>
